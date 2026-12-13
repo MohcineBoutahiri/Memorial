@@ -1,5 +1,8 @@
 # Les Traces de la Mémoire – prototype v1.0
 
+Dépôt de travail : **Memorial**, https://github.com/MohcineBoutahiri/Memorial.
+L’import conserve l’historique du prototype et le commit initial de Memorial.
+
 Prototype visiteur de l’enquête pilote, construit avec la pile technique du dossier de conception :
 
 | Couche | Outil |
@@ -33,8 +36,10 @@ npm run build:demo   # un seul fichier HTML autonome (dist-demo/index.html)
 
 ## Déploiement
 
-Chaque `git push` sur la branche `main` construit le site et le publie sur **GitHub Pages**
-(workflow `.github/workflows/deploy.yml`). Dans le dépôt : *Settings → Pages → Source : GitHub Actions*.
+La publication automatique est désactivée pendant l’import dans Memorial.
+Le workflow `.github/workflows/deploy.yml` ne se lance que manuellement ; son option
+`publish` vaut `false` par défaut. Aucun push ne déclenche de déploiement.
+L’hébergement sera configuré ultérieurement, sur demande explicite.
 
 ## Structure
 

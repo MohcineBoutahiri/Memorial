@@ -1,9 +1,13 @@
 name: Déployer sur GitHub Pages
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publier sur GitHub Pages (activation explicite uniquement)
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -38,7 +42,7 @@ jobs:
 
   deploy:
     needs: build
-    if: needs.build.outputs.latest == 'true'
+    if: needs.build.outputs.latest == 'true' && inputs.publish == true
     runs-on: ubuntu-latest
     environment:
       name: github-pages
