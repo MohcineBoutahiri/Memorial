@@ -2,7 +2,7 @@
 
 État du 13 décembre 2026. Branche : `ameliorations/auth-front`. Dépôt : https://github.com/MohcineBoutahiri/Memorial.
 
-La visite publique est déployée et fonctionne sans compte Vercel ni compte Memorial. La connexion e-mail avec compte confirmé, le profil, les permissions administrateur et le carnet synchronisé ont été vérifiés. **La connexion Google réelle, la récupération complète du mot de passe et l’installation distante des modèles français restent à terminer.** Le projet n’est donc pas déclaré intégralement validé sur ces points.
+La visite publique est déployée et fonctionne sans compte Vercel ni compte Memorial. La connexion e-mail avec compte confirmé, le profil, les permissions administrateur et le carnet synchronisé ont été vérifiés. La récupération réelle a réussi depuis le front local, puis le compte récupéré s’est connecté en production. **Google réel, la récupération entièrement initiée en production et l’installation distante des modèles français restent à terminer.** Le projet n’est donc pas déclaré intégralement validé sur ces points.
 
 ## Adresses publiques
 
@@ -33,9 +33,11 @@ Vite, `npm ci`, `npm run build`, sortie `dist`, Node 24. Supabase héberge Auth,
 
 Variables Vercel : `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_PUBLIC_SITE_URL`. Il s’agit des seules valeurs publiques nécessaires ; aucune clé privilégiée n’est placée dans le front.
 
-Commit applicatif courant : `1194e9a79a08faab3a5161992f7af4400254e2e1`. Les commits suivants de livraison ne modifient que la documentation. Pour connaître le commit contenant ce rapport : `git log -1 --format=%H -- RAPPORT_FINAL_MEMORIAL.md`.
+Dernier changement du front applicatif : `1194e9a79a08faab3a5161992f7af4400254e2e1`. La reprise `79632c38f757e326a9a69f973097a7e47200af55` ajoute les modèles, leur configuration préparée et les outils de vérification ; elle conserve les mêmes fonctionnalités et URL publiques. Pour connaître le commit contenant ce rapport : `git log -1 --format=%H -- RAPPORT_FINAL_MEMORIAL.md`.
 
-Preview courant : https://memorial-qvfvpznaq-mohcineboutahiris-projects.vercel.app — `dpl_BmdJ13N3kfJ3XWPK9rbtgFUNzTsr`, construit depuis `1194e9a`.
+Preview courant : https://memorial-kfoqrwm6x-mohcineboutahiris-projects.vercel.app — `dpl_6foZdVjxL7Zippkn6oQNehZa1qF9`, construit depuis `79632c3`, READY.
+
+Production courante : https://memorial-indol.vercel.app — `dpl_CRNKBZUgbkDvoQuWVZedpfiTdxYq`, construit depuis `79632c3`, READY. Adresse immuable : https://memorial-aakg43r6f-mohcineboutahiris-projects.vercel.app. Affectation explicite du domaine vérifiée via l’API Vercel après les contrôles ci-dessous. Les scripts d’entrée publiés sont identiques à ceux de la version précédente.
 
 Production vérifiée avant cette reprise : `dpl_DNJ1N6CwZmYSr4SdjzMAnPkXToVc`, READY, même commit `1194e9a`, avec le domaine `memorial-indol.vercel.app` affecté explicitement. Adresse immuable : https://memorial-hbw13r38b-mohcineboutahiris-projects.vercel.app.
 
@@ -69,7 +71,7 @@ La boîte Gmail connectée a reçu de vrais messages Supabase : « Confirm your 
 
 Le premier essai de récupération a révélé que Vue Router lisait le fragment avant sa reconstruction après le callback. `main.ts` importe désormais le routeur après `initializeAuth()`. Les callbacks négatifs et la conservation du QR sont vérifiés après correction.
 
-La nouvelle demande de récupération a été refusée par le service d’envoi intégré avec 429. **La modification effective du mot de passe, puis la connexion avec le nouveau mot de passe via un vrai lien reçu, n’ont pas été validées après correction.** Aucun SMTP personnalisé n’était actif lors de l’inspection.
+La première nouvelle demande de récupération avait été refusée par le service d’envoi intégré avec 429. Un nouvel essai a ensuite abouti : voir la preuve ci-dessous. Aucun SMTP personnalisé n’était actif lors de l’inspection.
 
 Google reste désactivé dans les paramètres publics Supabase. L’accès disponible ne permet pas d’inspecter ou de modifier le client Google Cloud. Aucun consentement Google réel n’a été effectué. Les secrets OAuth existants n’ont été ni remplacés ni divulgués.
 
@@ -77,14 +79,19 @@ Les cinq modèles français sont préparés dans `supabase/templates/` : confirm
 
 ### Reprise du 13 décembre : preuves et blocages externes
 
-- Nouvelle exécution entre 18 h 16 et 18 h 22 UTC : 48 succès Playwright sur le Preview courant (12 scénarios ignorés), 24 succès sur le véritable domaine de production et 2 succès Node de permissions/Storage. Les 74 exécutions précédentes ont donc été relancées. Un test supplémentaire vérifie les cinq modèles sur trois largeurs. Build local réussi. Aucun secret ni mot de passe de fixture détecté dans les fichiers publiables et `dist` ; un chemin de base locale, initialement signalé par une recherche trop large, a été écarté car ce n’est pas un secret.
+- **Récupération réelle réussie** : le message reçu à 18:23:26 UTC a servi à ouvrir le front local `localhost:5176`, définir un nouveau mot de passe et le sauvegarder chez Supabase. L’ancien mot de passe est refusé. Nouvelle connexion, profil, session après actualisation et déconnexion réussis. Le même lien réutilisé est refusé en français. Seul le compte dédié portant les métadonnées « Messagerie Memorial » et le rôle visiteur a été modifié. Aucun mot de passe administrateur n’a été changé.
+- **Production avec ce compte récupéré** : nouvelle connexion par le mot de passe modifié, retour QR 101, profil, actualisation et déconnexion réussis. Un essai complet initié ensuite en production reçoit HTTP 429 sur `/auth/v1/recover` ; il n’est pas déclaré réussi. Les premiers essais du script ont aussi nécessité d’attendre explicitement le nouvel écran avant de remplir son formulaire. Le quota n’a pas été contourné.
+- Le refus d’un lien réellement réutilisé est prouvé. L’expiration seule d’un lien neuf après son délai complet n’a pas été observée ; les callbacks invalides/annulés sont des tests automatisés distincts. Aucune réussite Google n’est comptabilisée.
+- Nouvelle exécution entre 18 h 16 et 18 h 22 UTC : 48 succès Playwright sur le Preview précédent `1194e9a` (12 scénarios ignorés), 24 succès sur le véritable domaine de production et 2 succès Node de permissions/Storage. Les 74 exécutions précédentes ont donc été relancées. Un test supplémentaire vérifie les cinq modèles sur trois largeurs. Build local réussi. Aucun secret ni mot de passe de fixture détecté dans les fichiers publiables et `dist` ; un chemin de base locale, initialement signalé par une recherche trop large, a été écarté car ce n’est pas un secret.
+- Sur le **nouveau** Preview `79632c3` : 45 succès, 3 échecs de délais et 12 scénarios ignorés lors de la campagne initiale. Un échec indique explicitement `net::ERR_TIMED_OUT` ; les deux autres sont des attentes d’interface dépassées. Les 3 tests échoués ont été rejoués seuls et passent, sans modification du front. Le nouveau déploiement de production immuable a ensuite passé ses 24 contrôles avant affectation du domaine. Ces reprises sont consignées, sans les présenter comme une campagne initiale sans échec.
+- Après affectation au nouveau déploiement : 12 contrôles réussis sur le domaine final, couvrant QR 101 à 105 et en-têtes sur ordinateur et mobile émulé. Aucune URL QR n’a changé.
 - CLI Supabase 3.6.0 : `config validate` réussit sans avertissement. `config diff --remote=tknqwqrweynpzmifgyzd` renvoie `Access denied ... permission to view its configuration`. Il faut un compte autorisé sur ce projet ; aucune application distante n’a été tentée après ce refus.
 - Les en-têtes du message de confirmation réellement reçu indiquent SPF **pass**, DKIM **pass**, DMARC **pass**. Expéditeur observé : `Supabase Auth <noreply@mail.app.supabase.io>`. Le SMTP personnalisé est désactivé ; aucun identifiant ni DNS n’a été modifié. Le nom demandé « Les Traces de la Mémoire » n’est donc pas encore celui des messages reçus.
 - Le service d’envoi intégré est limité par défaut à deux messages par heure pour ces opérations. Le refus 429 a été observé ; la réception de deux messages prouve leur délivrabilité vers la boîte de test, pas une capacité d’envoi à tous les visiteurs. Référence : https://supabase.com/docs/guides/auth/rate-limits.
 - Les modèles respectent la palette demandée, avec tables de présentation, styles essentiels en ligne et adaptation mobile. Test navigateur local réussi pour les cinq modèles en 320, 390 et 1 024 pixels : aucun débordement, liens de sécurité visibles et variables nécessaires conservées. Outlook et les applications mobiles natives n’ont pas été testés. Référence des variables : https://supabase.com/docs/guides/auth/auth-email-templates.
 - `supabase/config.toml` prépare une configuration Auth partielle, sans section SMTP ni secrets OAuth. Avant toute application, lire le diff distant et conserver les éventuelles redirections existantes. Une installation des HTML locaux n’est pas une installation distante.
 - Le navigateur Opera refuse Google Cloud avec `url_blocked` (site sensible). Cette protection n’a pas été contournée. L’ouverture et le consentement Google restent une intervention humaine.
-- Le script `scripts/test-mail-flow.mjs` protège le compte dédié (métadonnées et rôle visiteur), attend un vrai message, contrôle son origine et le compte connecté, vérifie le refus de l’ancien mot de passe, puis la connexion et la session avec le nouveau. Les erreurs ne journalisent ni liens privés ni mots de passe. Sa présence ne constitue pas une preuve de réussite du parcours.
+- Le script `scripts/test-mail-flow.mjs` protège le compte dédié (métadonnées et rôle visiteur), attend un vrai message, contrôle son origine et le compte connecté, vérifie le refus de l’ancien mot de passe, puis la connexion et la session avec le nouveau. Ses diagnostics limitent les erreurs à l’étape et au statut HTTP ; ils ne journalisent ni liens privés ni mots de passe. La preuve réelle ci-dessus est distincte des seuls fichiers de test.
 
 Pour débloquer la gestion Auth : exécuter `npx supabase login` dans un terminal personnel, sans transmettre le jeton, puis relancer `npx supabase config diff --remote=tknqwqrweynpzmifgyzd`. Après examen du diff limité aux réglages attendus : `npx supabase config push --remote=tknqwqrweynpzmifgyzd --yes`.
 
@@ -137,6 +144,6 @@ Manipulations précises : `docs/CONFIGURATION_AUTH_A_TERMINER.md`.
 ## Retour arrière
 
 - Code : le commit de restauration `010413a` et la branche locale `sauvegarde/auth-local-20261213` conservent l’authentification locale antérieure. Préférer un nouveau correctif ou `git revert` sur la branche, jamais un push forcé.
-- Vercel : dans le seul projet `memorial`, réaffecter le domaine à un déploiement READY connu après contrôle du commit. Le déploiement initial `dpl_CwKEM8dQcbdF2n2qLHjqtAq4yfVM` (`50df21f`) peut servir de référence de repli du front. Pour un incident sensible, suspendre uniquement ce projet le temps du diagnostic.
+- Vercel : dans le seul projet `memorial`, réaffecter le domaine à un déploiement READY connu après contrôle du commit. Repli immédiat de cette livraison : `dpl_DNJ1N6CwZmYSr4SdjzMAnPkXToVc` (`1194e9a`). Le déploiement initial `dpl_CwKEM8dQcbdF2n2qLHjqtAq4yfVM` (`50df21f`) est également conservé. Pour un incident sensible, suspendre uniquement ce projet le temps du diagnostic.
 - Supabase : ne pas annuler les migrations en supprimant des tables. Appliquer une migration corrective additive ; conserver sauvegardes et données. Pour retirer temporairement un média, passer son enquête ou sa fiche en brouillon ; attendre l’expiration des liens signés déjà émis.
 - Les déploiements Git automatiques restent désactivés ; un retour arrière du front ne doit pas les réactiver implicitement. Aucun autre projet Vercel ne doit être modifié.

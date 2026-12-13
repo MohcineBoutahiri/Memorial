@@ -1,4 +1,4 @@
-﻿import {chromium, expect} from '@playwright/test';
+import {chromium, expect as playwrightExpect} from '@playwright/test';
 import {createClient} from '@supabase/supabase-js';
 import {randomBytes} from 'node:crypto';
 import {readFile, writeFile, unlink} from 'node:fs/promises';
@@ -6,6 +6,7 @@ const base=process.env.MEMORIAL_MAIL_BASE_URL || 'http://localhost:5176';
 const email=process.env.MEMORIAL_MAIL_EMAIL;
 const previous=process.env.MEMORIAL_MAIL_PASSWORD;
 const linkFile='.env.mail-link';
+const expect=playwrightExpect.configure({timeout:15000});
 const client=()=>createClient(process.env.VITE_SUPABASE_URL,process.env.VITE_SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
 let browser, phase='dedicated-account-check';
 try {
@@ -20,10 +21,18 @@ try {
  const page=await browser.newPage();
  phase='request-real-email';
  await page.goto(base+'/#/connexion');
+ phase='open-email-form';
  await page.getByRole('button',{name:'Se connecter par e-mail',exact:true}).click();
+ phase='open-forgot-password';
  await page.getByRole('link',{name:'Mot de passe oublié ?'}).click();
+ await expect(page.getByRole('heading',{name:'Mot de passe oublié',exact:true})).toBeVisible();
+ phase='fill-recovery-email';
  await page.getByLabel('Adresse e-mail',{exact:true}).fill(email);
+ phase='submit-recovery-email';
+ const recoveryResponse=page.waitForResponse(response=>response.url().includes('/auth/v1/recover'),{timeout:15000}).catch(()=>null);
  await page.getByRole('button',{name:'Recevoir le lien'}).click();
+ const response=await recoveryResponse;
+ if(response) console.log('RECOVERY_HTTP_STATUS='+response.status());
  await expect(page.getByRole('status')).toContainText('Si un compte correspond');
  console.log('RECOVERY_REQUESTED_AWAITING_REAL_EMAIL');
  phase='receive-real-email';
@@ -64,8 +73,8 @@ try {
  await page.getByRole('button',{name:'Se déconnecter',exact:true}).click();
  phase='reject-used-link';
  await page.goto(link);
- await expect(page.getByRole('heading',{name:'Connexion',exact:true})).toBeVisible();
- await expect(page.getByRole('alert')).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Se connecter',exact:true})).toBeVisible();
+ await expect(page.getByRole('status')).toContainText('Le lien de connexion n’a pas pu être utilisé');
  console.log('REAL_RECOVERY_PASSWORD_CHANGE_OLD_PASSWORD_REFUSED_LOGIN_PERSISTENCE_LOGOUT_REPLAY_PASSED');
 } catch {
  console.error(`REAL_RECOVERY_FAILED_PHASE=${phase}`);

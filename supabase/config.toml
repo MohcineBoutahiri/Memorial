@@ -9,7 +9,7 @@ additional_redirect_urls = [
   "http://localhost:5173/**",
   "http://localhost:5176/**",
   "http://127.0.0.1:5176/**",
-  "https://memorial-qvfvpznaq-mohcineboutahiris-projects.vercel.app/**"
+  "https://memorial-kfoqrwm6x-mohcineboutahiris-projects.vercel.app/**"
 ]
 
 # SMTP entièrement omis : le déclarer partiellement activerait sa configuration.
