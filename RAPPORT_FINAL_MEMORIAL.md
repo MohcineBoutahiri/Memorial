@@ -37,6 +37,8 @@ Commit applicatif courant : `1194e9a79a08faab3a5161992f7af4400254e2e1`. Les comm
 
 Preview courant : https://memorial-qvfvpznaq-mohcineboutahiris-projects.vercel.app — `dpl_BmdJ13N3kfJ3XWPK9rbtgFUNzTsr`, construit depuis `1194e9a`.
 
+Production vérifiée avant cette reprise : `dpl_DNJ1N6CwZmYSr4SdjzMAnPkXToVc`, READY, même commit `1194e9a`, avec le domaine `memorial-indol.vercel.app` affecté explicitement. Adresse immuable : https://memorial-hbw13r38b-mohcineboutahiris-projects.vercel.app.
+
 La première intégration Git a automatiquement publié `50df21f` comme production avant la fin des contrôles du Preview. Cet ordre n’a pas été présenté comme une validation préalable. Les publications Git automatiques sont maintenant désactivées par `git.deploymentEnabled=false` ; l’affectation automatique des domaines a aussi été désactivée sur le projet. Les mises en ligne suivantes sont explicites, après contrôles du Preview et de la cible.
 
 ## Résultats réellement observés
@@ -46,7 +48,7 @@ La première intégration Git a automatiquement publié `50df21f` comme producti
 | Campagne locale après correction du callback | 36 tests Playwright réussis ; 12 scénarios explicitement ignorés |
 | Build local TypeScript / Vite | Réussi ; avertissement du module Three.js chargé à la demande (~648 ko avant compression) |
 | Builds Vercel | READY sur les déploiements indiqués |
-| Campagnes distantes | Résultats finaux consignés ci-dessous |
+| Campagnes distantes de la livraison précédente | 48 succès sur le Preview, puis 24 succès sur le sous-ensemble production ; avec les 2 tests Node, cela représente 74 exécutions réussies, et non 74 tests distincts |
 | Permissions API et sessions | Test Node réussi : anonymes, visiteurs, accès inter-comptes, auto-promotion, écritures éditoriales non autorisées, jeton invalide et ancien jeton administrateur refusés |
 | Storage | Test Node réussi : import admin, brouillon privé refusé au visiteur et à l’anonyme, image synthétique publiée accessible, nouveaux liens refusés après retrait |
 | Compte réellement confirmé par e-mail | Connexion en production, profil automatique, retour QR 101, actualisation de session et déconnexion réussis |
@@ -71,7 +73,22 @@ La nouvelle demande de récupération a été refusée par le service d’envoi 
 
 Google reste désactivé dans les paramètres publics Supabase. L’accès disponible ne permet pas d’inspecter ou de modifier le client Google Cloud. Aucun consentement Google réel n’a été effectué. Les secrets OAuth existants n’ont été ni remplacés ni divulgués.
 
-Les modèles français sobres sont préparés dans `supabase/templates/confirmation.html` et `recovery.html`. Ils utilisent `{{ .ConfirmationURL }}` et ne sont **pas encore installés dans Supabase**. Le MCP disponible expose la base de données ; la CLI Supabase n’est pas authentifiée pour gérer les réglages Auth.
+Les cinq modèles français sont préparés dans `supabase/templates/` : confirmation, récupération, invitation, changement d’adresse et lien magique. Ils utilisent `{{ .ConfirmationURL }}` et ne sont **pas encore installés dans Supabase**. Les trois derniers modèles n’activent pas de nouvelles fonctionnalités dans l’interface. Le MCP disponible expose la base de données ; l’accès de gestion Auth nécessaire à leur installation n’est pas disponible.
+
+### Reprise du 13 décembre : preuves et blocages externes
+
+- Nouvelle exécution entre 18 h 16 et 18 h 22 UTC : 48 succès Playwright sur le Preview courant (12 scénarios ignorés), 24 succès sur le véritable domaine de production et 2 succès Node de permissions/Storage. Les 74 exécutions précédentes ont donc été relancées. Un test supplémentaire vérifie les cinq modèles sur trois largeurs. Build local réussi. Aucun secret ni mot de passe de fixture détecté dans les fichiers publiables et `dist` ; un chemin de base locale, initialement signalé par une recherche trop large, a été écarté car ce n’est pas un secret.
+- CLI Supabase 3.6.0 : `config validate` réussit sans avertissement. `config diff --remote=tknqwqrweynpzmifgyzd` renvoie `Access denied ... permission to view its configuration`. Il faut un compte autorisé sur ce projet ; aucune application distante n’a été tentée après ce refus.
+- Les en-têtes du message de confirmation réellement reçu indiquent SPF **pass**, DKIM **pass**, DMARC **pass**. Expéditeur observé : `Supabase Auth <noreply@mail.app.supabase.io>`. Le SMTP personnalisé est désactivé ; aucun identifiant ni DNS n’a été modifié. Le nom demandé « Les Traces de la Mémoire » n’est donc pas encore celui des messages reçus.
+- Le service d’envoi intégré est limité par défaut à deux messages par heure pour ces opérations. Le refus 429 a été observé ; la réception de deux messages prouve leur délivrabilité vers la boîte de test, pas une capacité d’envoi à tous les visiteurs. Référence : https://supabase.com/docs/guides/auth/rate-limits.
+- Les modèles respectent la palette demandée, avec tables de présentation, styles essentiels en ligne et adaptation mobile. Test navigateur local réussi pour les cinq modèles en 320, 390 et 1 024 pixels : aucun débordement, liens de sécurité visibles et variables nécessaires conservées. Outlook et les applications mobiles natives n’ont pas été testés. Référence des variables : https://supabase.com/docs/guides/auth/auth-email-templates.
+- `supabase/config.toml` prépare une configuration Auth partielle, sans section SMTP ni secrets OAuth. Avant toute application, lire le diff distant et conserver les éventuelles redirections existantes. Une installation des HTML locaux n’est pas une installation distante.
+- Le navigateur Opera refuse Google Cloud avec `url_blocked` (site sensible). Cette protection n’a pas été contournée. L’ouverture et le consentement Google restent une intervention humaine.
+- Le script `scripts/test-mail-flow.mjs` protège le compte dédié (métadonnées et rôle visiteur), attend un vrai message, contrôle son origine et le compte connecté, vérifie le refus de l’ancien mot de passe, puis la connexion et la session avec le nouveau. Les erreurs ne journalisent ni liens privés ni mots de passe. Sa présence ne constitue pas une preuve de réussite du parcours.
+
+Pour débloquer la gestion Auth : exécuter `npx supabase login` dans un terminal personnel, sans transmettre le jeton, puis relancer `npx supabase config diff --remote=tknqwqrweynpzmifgyzd`. Après examen du diff limité aux réglages attendus : `npx supabase config push --remote=tknqwqrweynpzmifgyzd --yes`.
+
+Pour Google : ouvrir https://console.cloud.google.com/auth/clients, sélectionner le client Web Memorial, ajouter l’origine `https://memorial-indol.vercel.app` et le callback `https://tknqwqrweynpzmifgyzd.supabase.co/auth/v1/callback`. Vérifier l’audience et les utilisateurs de test de l’écran de consentement. Dans https://supabase.com/dashboard/project/tknqwqrweynpzmifgyzd/auth/providers, activer Google avec les identifiants du même client sans les copier dans Git ou la conversation. Reprendre ensuite un vrai test depuis la production, y compris le retour QR, le profil visiteur, la session et la déconnexion.
 
 ## Migrations et sécurité
 

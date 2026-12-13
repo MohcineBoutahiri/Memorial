@@ -1,0 +1,37 @@
+# Configuration partielle : les propriétés omises restent inchangées avec la CLI v3.
+# Relire `supabase config diff --remote=tknqwqrweynpzmifgyzd` avant tout push.
+project_id = "memorial"
+
+[auth]
+site_url = "https://memorial-indol.vercel.app"
+additional_redirect_urls = [
+  "https://memorial-indol.vercel.app/**",
+  "http://localhost:5173/**",
+  "http://localhost:5176/**",
+  "http://127.0.0.1:5176/**",
+  "https://memorial-qvfvpznaq-mohcineboutahiris-projects.vercel.app/**"
+]
+
+# SMTP entièrement omis : le déclarer partiellement activerait sa configuration.
+# Régler le nom d’expéditeur dans le tableau de bord lors de sa configuration.
+
+[auth.email.template.confirmation]
+subject = "Confirmez votre adresse — Les Traces de la Mémoire"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "Réinitialisez votre mot de passe — Les Traces de la Mémoire"
+content_path = "./supabase/templates/recovery.html"
+
+# Ces modèles ne rendent pas ces modes de connexion disponibles dans l’interface.
+[auth.email.template.invite]
+subject = "Votre invitation — Les Traces de la Mémoire"
+content_path = "./supabase/templates/invite.html"
+
+[auth.email.template.email_change]
+subject = "Confirmez votre changement d’adresse — Les Traces de la Mémoire"
+content_path = "./supabase/templates/email_change.html"
+
+[auth.email.template.magic_link]
+subject = "Votre lien de connexion — Les Traces de la Mémoire"
+content_path = "./supabase/templates/magic_link.html"

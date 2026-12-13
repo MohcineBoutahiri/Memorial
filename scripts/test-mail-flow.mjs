@@ -1,8 +1,76 @@
-﻿import {chromium,expect} from '@playwright/test';import{randomBytes}from'node:crypto';import{readFile,writeFile,unlink}from'node:fs/promises';
-const base=process.env.MEMORIAL_MAIL_BASE_URL||'http://localhost:5176';const email=process.env.MEMORIAL_MAIL_EMAIL;const linkFile='.env.mail-link';try{await unlink(linkFile)}catch{}
-const browser=await chromium.launch({channel:'chrome',headless:true});try{
- const page=await browser.newPage();await page.goto(base+'/#/mot-de-passe');await page.getByLabel('Adresse e-mail',{exact:true}).fill(email);await page.getByRole('button',{name:'Recevoir le lien'}).click();await expect(page.getByRole('status')).toContainText('Si un compte correspond');console.log('RECOVERY_REQUESTED_AWAITING_REAL_EMAIL');
- let link;const deadline=Date.now()+240000;while(Date.now()<deadline){try{link=(await readFile(linkFile,'utf8')).trim();if(link)break}catch{}await new Promise(r=>setTimeout(r,500))}if(!link)throw Error('Real recovery message not provided');const u=new URL(link);if(u.origin!==process.env.VITE_SUPABASE_URL||u.pathname!=='/auth/v1/verify')throw Error('Unexpected verification origin');
- await page.goto(link);await expect(page.getByRole('heading',{name:'Nouveau mot de passe',exact:true})).toBeVisible();const password=randomBytes(24).toString('hex');await page.getByLabel('Nouveau mot de passe',{exact:true}).fill(password);await page.getByLabel('Confirmer le mot de passe',{exact:true}).fill(password);await page.getByRole('button',{name:'Enregistrer le mot de passe'}).click();await expect(page.getByRole('status')).toContainText('Votre mot de passe est modifi');await writeFile('.env.mail-test',`MEMORIAL_MAIL_EMAIL=${email}\nMEMORIAL_MAIL_PASSWORD=${password}\n`);
- await page.goto(base+'/#/profil');await expect(page.getByRole('heading',{name:'Mon profil',exact:true})).toBeVisible();await page.getByRole('button',{name:'Se d\u00e9connecter',exact:true}).click();await page.goto(base+'/#/connexion');await page.getByRole('button',{name:'Se connecter par e-mail',exact:true}).click();await page.getByLabel('Adresse e-mail',{exact:true}).fill(email);await page.getByLabel('Mot de passe',{exact:true}).fill(password);await page.getByRole('button',{name:'Me connecter',exact:true}).click();await expect(page.getByRole('heading',{name:'Mon profil',exact:true})).toBeVisible();await page.reload();await expect(page.getByRole('heading',{name:'Mon profil',exact:true})).toBeVisible();await page.getByRole('button',{name:'Se d\u00e9connecter',exact:true}).click();console.log('REAL_RECOVERY_PASSWORD_CHANGE_LOGIN_PERSISTENCE_LOGOUT_PASSED');
-}finally{await browser.close();try{await unlink(linkFile)}catch{}}
+﻿import {chromium, expect} from '@playwright/test';
+import {createClient} from '@supabase/supabase-js';
+import {randomBytes} from 'node:crypto';
+import {readFile, writeFile, unlink} from 'node:fs/promises';
+const base=process.env.MEMORIAL_MAIL_BASE_URL || 'http://localhost:5176';
+const email=process.env.MEMORIAL_MAIL_EMAIL;
+const previous=process.env.MEMORIAL_MAIL_PASSWORD;
+const linkFile='.env.mail-link';
+const client=()=>createClient(process.env.VITE_SUPABASE_URL,process.env.VITE_SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+let browser, phase='dedicated-account-check';
+try {
+ const check=client();
+ const {data,error}=await check.auth.signInWithPassword({email,password:previous});
+ if(error || data.user?.user_metadata.last_name!=='Messagerie Memorial') throw Error('guard');
+ const {data:profile}=await check.from('profiles').select('role').eq('id',data.user.id).single();
+ if(profile?.role!=='visiteur') throw Error('guard');
+ await check.auth.signOut();
+ await unlink(linkFile).catch(()=>{});
+ browser=await chromium.launch({channel:'chrome',headless:true});
+ const page=await browser.newPage();
+ phase='request-real-email';
+ await page.goto(base+'/#/connexion');
+ await page.getByRole('button',{name:'Se connecter par e-mail',exact:true}).click();
+ await page.getByRole('link',{name:'Mot de passe oublié ?'}).click();
+ await page.getByLabel('Adresse e-mail',{exact:true}).fill(email);
+ await page.getByRole('button',{name:'Recevoir le lien'}).click();
+ await expect(page.getByRole('status')).toContainText('Si un compte correspond');
+ console.log('RECOVERY_REQUESTED_AWAITING_REAL_EMAIL');
+ phase='receive-real-email';
+ let link; const deadline=Date.now()+240000;
+ while(Date.now()<deadline){try{link=(await readFile(linkFile,'utf8')).trim();if(link)break}catch{}await new Promise(r=>setTimeout(r,500));}
+ if(!link)throw Error('missing');
+ const url=new URL(link);
+ if(url.origin!==process.env.VITE_SUPABASE_URL || url.pathname!=='/auth/v1/verify' || url.searchParams.get('type')!=='recovery')throw Error('origin');
+ phase='open-real-link';
+ await page.goto(link);
+ await expect(page.getByRole('heading',{name:'Nouveau mot de passe',exact:true})).toBeVisible();
+ const authenticatedEmail=await page.evaluate(()=>{
+  const key=Object.keys(localStorage).find(k=>/^sb-.*-auth-token$/.test(k));
+  return key ? JSON.parse(localStorage.getItem(key)).user?.email : null;
+ });
+ if(authenticatedEmail!==email)throw Error('account');
+ phase='change-password';
+ const password=randomBytes(24).toString('hex');
+ await page.getByLabel('Nouveau mot de passe',{exact:true}).fill(password);
+ await page.getByLabel('Confirmer le mot de passe',{exact:true}).fill(password);
+ await page.getByRole('button',{name:'Enregistrer le mot de passe'}).click();
+ await expect(page.getByRole('status')).toContainText('Votre mot de passe est modifi');
+ await writeFile('.env.mail-test',`MEMORIAL_MAIL_EMAIL=${email}\nMEMORIAL_MAIL_PASSWORD=${password}\n`);
+ await page.goto(base+'/#/profil');
+ await page.getByRole('button',{name:'Se déconnecter',exact:true}).click();
+ phase='reject-old-password';
+ const rejected=await client().auth.signInWithPassword({email,password:previous});
+ if(!rejected.error)throw Error('old-password-accepted');
+ phase='login-new-password';
+ await page.goto(base+'/#/connexion?redirect=/profil');
+ await page.getByRole('button',{name:'Se connecter par e-mail',exact:true}).click();
+ await page.getByLabel('Adresse e-mail',{exact:true}).fill(email);
+ await page.getByLabel('Mot de passe',{exact:true}).fill(password);
+ await page.getByRole('button',{name:'Me connecter',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Mon profil',exact:true})).toBeVisible();
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Mon profil',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Se déconnecter',exact:true}).click();
+ phase='reject-used-link';
+ await page.goto(link);
+ await expect(page.getByRole('heading',{name:'Connexion',exact:true})).toBeVisible();
+ await expect(page.getByRole('alert')).toBeVisible();
+ console.log('REAL_RECOVERY_PASSWORD_CHANGE_OLD_PASSWORD_REFUSED_LOGIN_PERSISTENCE_LOGOUT_REPLAY_PASSED');
+} catch {
+ console.error(`REAL_RECOVERY_FAILED_PHASE=${phase}`);
+ process.exitCode=1;
+} finally {
+ await browser?.close();
+ await unlink(linkFile).catch(()=>{});
+}

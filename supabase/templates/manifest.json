@@ -1,0 +1,48 @@
+[
+  {
+    "id": "confirmation",
+    "subject": "Confirmez votre adresse — Les Traces de la Mémoire",
+    "file": "confirmation.html",
+    "requiredVariables": [
+      "ConfirmationURL",
+      "SiteURL"
+    ]
+  },
+  {
+    "id": "recovery",
+    "subject": "Réinitialisez votre mot de passe — Les Traces de la Mémoire",
+    "file": "recovery.html",
+    "requiredVariables": [
+      "ConfirmationURL",
+      "SiteURL"
+    ]
+  },
+  {
+    "id": "invite",
+    "subject": "Votre invitation — Les Traces de la Mémoire",
+    "file": "invite.html",
+    "requiredVariables": [
+      "ConfirmationURL",
+      "SiteURL"
+    ]
+  },
+  {
+    "id": "email_change",
+    "subject": "Confirmez votre changement d’adresse — Les Traces de la Mémoire",
+    "file": "email_change.html",
+    "requiredVariables": [
+      "ConfirmationURL",
+      "SiteURL",
+      "NewEmail"
+    ]
+  },
+  {
+    "id": "magic_link",
+    "subject": "Votre lien de connexion — Les Traces de la Mémoire",
+    "file": "magic_link.html",
+    "requiredVariables": [
+      "ConfirmationURL",
+      "SiteURL"
+    ]
+  }
+]
