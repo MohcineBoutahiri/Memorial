@@ -1,8 +1,23 @@
 ﻿import { supabase } from './supabase'
 import QRCode from 'qrcode'
-export const adminTables={enquetes:'enquetes',etapes:'etapes',lieux:'lieux',archives:'archives',utilisateurs:'profiles',qr:'qr_codes',statistiques:'visitor_progress',parametres:'site_settings'} as const
-export async function listAdmin(table:string){const selection=table==='etapes'?'*,questions(*,reponses(*))':table==='qr_codes'?'*,etapes(titre,public_id,statut,enquetes(statut))':'*';const{data,error}=await supabase.from(table).select(selection).limit(500);if(error)throw new Error('Chargement impossible. Vérifiez vos droits et votre connexion.');return (data??[]) as unknown as Record<string,any>[]}
-export async function stats(){const tables=['enquetes','etapes','profiles','qr_codes'];const result=await Promise.all(tables.map(t=>supabase.from(t).select('*',{head:true,count:'exact'})));if(result.some(r=>r.error))throw new Error('Les statistiques ne sont pas disponibles.');const{count:published}=await supabase.from('enquetes').select('*',{head:true,count:'exact'}).eq('statut','publie');return{enquetes:result[0].count??0,etapes:result[1].count??0,utilisateurs:result[2].count??0,qr:result[3].count??0,publiees:published??0,brouillons:(result[0].count??0)-(published??0)}}
+export const adminTables={enquetes:'enquetes',etapes:'etapes',questions:'etapes',lieux:'lieux',archives:'archives',utilisateurs:'profiles',qr:'qr_codes',parametres:'site_settings'} as const
+export async function listAdmin(table:string){
+ const selection=table==='etapes'?'*,questions(*,reponses(*))':table==='qr_codes'?'*,etapes(titre,public_id,statut,enquete_id,enquetes(titre,statut))':'*'
+ const rows:Record<string,any>[]=[]
+ for(let offset=0;;offset+=250){
+  const query=table==='profiles'?supabase.rpc('admin_profile_directory'):supabase.from(table).select(selection)
+  const{data,error}=await query.order('id').range(offset,offset+249)
+  if(error)throw new Error('Chargement impossible. Vérifiez vos droits et votre connexion.')
+  const batch=(data??[]) as unknown as Record<string,any>[];rows.push(...batch);if(batch.length<250)break
+ }
+ return rows
+}
+export async function stats(){const tables=['enquetes','etapes','profiles','qr_codes','archives','lieux','questions'];const result=await Promise.all(tables.map(t=>supabase.from(t).select('*',{head:true,count:'exact'})));const published=await supabase.from('enquetes').select('*',{head:true,count:'exact'}).eq('statut','publie');if(result.some(r=>r.error)||published.error)throw new Error('Les statistiques ne sont pas disponibles.');return{enquetes:result[0].count??0,publiees:published.count??0,brouillons:(result[0].count??0)-(published.count??0),etapes:result[1].count??0,documents:result[4].count??0,utilisateurs:result[2].count??0,qr:result[3].count??0,lieux:result[5].count??0,questions:result[6].count??0}}
+export async function archivePreview(path:string){
+ if(path.startsWith('memorial/')){const{data,error}=await supabase.storage.from('memorial-medias').createSignedUrl(path,60);if(error)throw new Error('Aperçu privé indisponible.');return data.signedUrl}
+ if(/^\/?(archives|images|assets)\//.test(path)&&!path.includes('..'))return new URL(path.replace(/^\//,''),new URL(import.meta.env.BASE_URL,location.origin)).href
+ throw new Error('Ce document ne dispose pas d’un aperçu image autorisé.')
+}
 export async function saveRecord(table:string,id:string|null,value:Record<string,unknown>){const query=id?supabase.from(table).update(value).eq('id',id):supabase.from(table).insert(value);const{error}=await query.select().single();if(error)throw new Error(error.code==='23505'?'Cet ordre ou cet identifiant existe déjà.':error.message.includes('check')?'Vérifiez les sources, droits et champs obligatoires.':'Enregistrement refusé. Vérifiez les champs et vos droits.');await supabase.from('activity').insert({action:id?'Modification':'Création',entity:table})}
 export async function saveStep(id:string|null,values:any,question:any,options:any[]){const{error}=await supabase.rpc('admin_save_step',{p_id:id,p_values:values,p_question:question,p_options:options});if(error)throw new Error('Enregistrement refusé : vérifiez l’ordre, la question et au moins deux réponses dont une correcte.')}
 export async function reorderStep(id:string,direction:number){const{error}=await supabase.rpc('admin_reorder_step',{p_id:id,p_direction:direction});if(error)throw new Error('La réorganisation a échoué.')}
