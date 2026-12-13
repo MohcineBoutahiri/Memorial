@@ -16,6 +16,46 @@ La visite publique est déployée et fonctionne sans compte Vercel ni compte Mem
 
 Les sections datées ci-dessous conservent le journal des étapes précédentes ; leurs anciens blocages de connexion CLI et d’activation Google sont levés par les preuves ci-dessus.
 
+### Vérifications finales de la livraison `53d3ec0`
+
+| Campagne finale | Succès | Échecs | Ignorés |
+|---|---:|---:|---:|
+| Locale : Playwright, script, serveur historique, permissions/Storage/modèles | 67 | 0 | 14 |
+| Nouveau Preview, ordinateur et mobile émulé | 50 | 0 | 12 |
+| Nouveau déploiement sur le véritable domaine public | 50 | 0 | 12 |
+| Total des exécutions, avec recouvrement entre environnements | 167 | 0 | 38 |
+
+Ce total ne représente pas 167 scénarios distincts. Les essais manuels Google et
+la récupération par vrai message sont consignés séparément. La confirmation e-mail
+réelle de la livraison précédente reste acquise ; aucun nouveau message de confirmation
+n’a été envoyé pour ce lot. Le quota intégré reste en place.
+
+Google local : l’utilisateur a confirmé la connexion et l’enregistrement. La lecture
+SQL ultérieure confirme désormais **deux identités Google**, leurs profils visiteurs
+et des sessions serveur. La connexion de production a aussi été inspectée dans le
+navigateur : profil réel, session après navigation complète et après publication,
+QR 101, refus administrateur. Les détails d’actualisation/déconnexion/reconnexion de
+l’essai local n’ont pas été observés directement par l’agent. Le consentement Google
+sur le nouveau Preview exact reste non confirmé : la page a été ouverte et sa
+redirection autorisée, mais l’onglet inspecté affiche encore l’écran de connexion.
+Le test automatisé de départ PKCE, lui, passe sur Preview et production.
+
+La production est affectée explicitement au déploiement READY indiqué ci-dessous.
+Ses 50 contrôles comprennent accueil, connexion, profil/admin, parcours public,
+archives, WebGL/repli 2D, mobile, carnet, cinq QR, téléchargements et impression.
+Les scanners ont inspecté 12 modules JS du Preview et 11 modules JS ainsi que le
+HTML de production, sans correspondance avec les valeurs privées locales.
+Le nombre de modules dépend des exports construits dans chaque environnement.
+
+Les enregistrements réels sont consultables dans
+[Authentication → Users](https://supabase.com/dashboard/project/tknqwqrweynpzmifgyzd/auth/users)
+et [public.profiles](https://supabase.com/dashboard/project/tknqwqrweynpzmifgyzd/editor/17888?schema=public).
+Le compte Auth porte l’identité Google ; le profil porte l’e-mail, le rôle et la date
+de création serveur. Les deux profils Google ont actuellement prénom/nom séparés
+vides, car Google n’a transmis que le nom d’affichage. Le front propose déjà leur
+complétion et sauvegarde ces champs dans `public.profiles` avec contrôle RLS. Aucune
+identité personnelle n’a été inventée ou déduite d’un nom d’affichage commercial.
+
 ## Adresses publiques
 
 | Écran | URL |
@@ -45,11 +85,11 @@ Vite, `npm ci`, `npm run build`, sortie `dist`, Node 24. Supabase héberge Auth,
 
 Variables Vercel : `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_PUBLIC_SITE_URL`. Il s’agit des seules valeurs publiques nécessaires ; aucune clé privilégiée n’est placée dans le front.
 
-Dernier changement du front applicatif : `1194e9a79a08faab3a5161992f7af4400254e2e1`. La reprise `79632c38f757e326a9a69f973097a7e47200af55` ajoute les modèles, leur configuration préparée et les outils de vérification ; elle conserve les mêmes fonctionnalités et URL publiques. Pour connaître le commit contenant ce rapport : `git log -1 --format=%H -- RAPPORT_FINAL_MEMORIAL.md`.
+Code livré : `53d3ec0e3936be5db058a29ca972ea45469b9ce1`, poussé sur `ameliorations/auth-front`. Il ajoute le script sécurisé, ses tests et la documentation ; les fonctionnalités et URL publiques sont préservées. Dernier changement du front applicatif : `1194e9a79a08faab3a5161992f7af4400254e2e1`. Les réglages Google sont hébergés dans Supabase Auth. Pour connaître le commit contenant la dernière mise à jour de ce rapport : `git log -1 --format=%H -- RAPPORT_FINAL_MEMORIAL.md`.
 
-Preview courant : https://memorial-kfoqrwm6x-mohcineboutahiris-projects.vercel.app — `dpl_6foZdVjxL7Zippkn6oQNehZa1qF9`, construit depuis `79632c3`, READY.
+Preview courant : https://memorial-a1789cqq9-mohcineboutahiris-projects.vercel.app — `dpl_2c19g9eZfYzvj4ZdHs3Ka3CkhgpE`, construit depuis `53d3ec0`, READY. Campagne complète : 50 succès, 12 ignorés, zéro échec. Les 12 modules JavaScript publics inspectés ne contiennent aucune valeur privée recherchée.
 
-Production courante : https://memorial-indol.vercel.app — `dpl_CRNKBZUgbkDvoQuWVZedpfiTdxYq`, construit depuis `79632c3`, READY. Adresse immuable : https://memorial-aakg43r6f-mohcineboutahiris-projects.vercel.app. Affectation explicite du domaine vérifiée via l’API Vercel après les contrôles ci-dessous. Les scripts d’entrée publiés sont identiques à ceux de la version précédente.
+Production courante : https://memorial-indol.vercel.app — `dpl_8xUWsTuG9LBDbtainJxAMJsTux7P`, construit depuis `53d3ec0`, READY. Adresse immuable : https://memorial-dldk3o1uq-mohcineboutahiris-projects.vercel.app. Affectation explicite du domaine vérifiée via l’API Vercel après la validation du Preview. La campagne finale du domaine public est consignée ci-dessous. L’ancien déploiement `dpl_CRNKBZUgbkDvoQuWVZedpfiTdxYq` est conservé pour repli.
 
 Production vérifiée avant cette reprise : `dpl_DNJ1N6CwZmYSr4SdjzMAnPkXToVc`, READY, même commit `1194e9a`, avec le domaine `memorial-indol.vercel.app` affecté explicitement. Adresse immuable : https://memorial-hbw13r38b-mohcineboutahiris-projects.vercel.app.
 
@@ -235,7 +275,7 @@ L’utilisateur a confirmé l’autorisation de diffusion publique des tirages d
 
 Manipulations précises : `docs/CONFIGURATION_AUTH_A_TERMINER.md`.
 
-1. Terminer le contrôle Google local demandé dans le navigateur habituel : connexion depuis `localhost:5176`, QR 101, actualisation, déconnexion et reconnexion. La preuve Google de production est acquise séparément.
+1. Le Google local a été confirmé par l’utilisateur. Compléter si nécessaire la fiche détaillée actualisation/déconnexion/reconnexion et le consentement réel sur le nouveau Preview, qui n’est pas déclaré réussi.
 2. Faire contrôler par le propriétaire les deux origines JavaScript Cloud documentées ; aucun contournement de la protection du connecteur Google Cloud n’a été effectué.
 3. Si l’installation des modèles est requise, fournir un SMTP personnalisé autorisé ou choisir une offre compatible. Aucune offre payante ni aucun SMTP n’a été créé. La récupération réelle en production a déjà réussi avec l’envoi intégré.
 5. Activer la protection contre les mots de passe compromis si l’offre du projet le permet.
@@ -245,6 +285,6 @@ Manipulations précises : `docs/CONFIGURATION_AUTH_A_TERMINER.md`.
 ## Retour arrière
 
 - Code : le commit de restauration `010413a` et la branche locale `sauvegarde/auth-local-20261213` conservent l’authentification locale antérieure. Préférer un nouveau correctif ou `git revert` sur la branche, jamais un push forcé.
-- Vercel : dans le seul projet `memorial`, réaffecter le domaine à un déploiement READY connu après contrôle du commit. Repli immédiat de cette livraison : `dpl_DNJ1N6CwZmYSr4SdjzMAnPkXToVc` (`1194e9a`). Le déploiement initial `dpl_CwKEM8dQcbdF2n2qLHjqtAq4yfVM` (`50df21f`) est également conservé. Pour un incident sensible, suspendre uniquement ce projet le temps du diagnostic.
+- Vercel : dans le seul projet `memorial`, réaffecter `memorial-indol.vercel.app` au déploiement READY précédent `dpl_CRNKBZUgbkDvoQuWVZedpfiTdxYq` (`79632c3`) après contrôle du commit. Les déploiements `dpl_DNJ1N6CwZmYSr4SdjzMAnPkXToVc` (`1194e9a`) et `dpl_CwKEM8dQcbdF2n2qLHjqtAq4yfVM` (`50df21f`) sont également conservés. Le retour arrière du front ne remet pas les paramètres Auth Supabase à leur état antérieur ; modifier seulement les champs Auth concernés, jamais réappliquer un ancien export complet contenant SMTP ou base. Pour un incident sensible, suspendre uniquement ce projet le temps du diagnostic.
 - Supabase : ne pas annuler les migrations en supprimant des tables. Appliquer une migration corrective additive ; conserver sauvegardes et données. Pour retirer temporairement un média, passer son enquête ou sa fiche en brouillon ; attendre l’expiration des liens signés déjà émis.
 - Les déploiements Git automatiques restent désactivés ; un retour arrière du front ne doit pas les réactiver implicitement. Aucun autre projet Vercel ne doit être modifié.
