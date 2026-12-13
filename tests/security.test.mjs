@@ -27,3 +27,24 @@ test('Supabase : permissions réelles et révocation administrateur',async()=>{
  console.log('Anonymous access, role escalation, cross-account reads, visitor writes, invalid JWT and revoked admin session rejected.')
  }finally{await visitor.auth.signOut();await admin.auth.signOut()}
 })
+
+test('Storage : import administrateur, publication et retrait',async()=>{
+ const admin=client(),anon=client(),visitor=client();let enquiryId
+ try{
+ assert.ifError((await admin.auth.signInWithPassword({email:process.env.E2E_ADMIN_EMAIL,password:process.env.E2E_ADMIN_PASSWORD})).error)
+ assert.ifError((await visitor.auth.signInWithPassword({email:process.env.E2E_VISITOR_EMAIL,password:process.env.E2E_VISITOR_PASSWORD})).error)
+ const e=await admin.from('enquetes').insert({titre:'E2E Storage '+Date.now(),statut:'brouillon'}).select('id').single();assert.ifError(e.error);enquiryId=e.data.id
+ const step=await admin.rpc('admin_save_step',{p_id:null,p_values:{enquete_id:enquiryId,ordre:1,titre:'Image synthétique de contrôle',consigne:'Fixture de test, aucun document historique.',statut:'brouillon',lieu_id:null},p_question:{libelle:'Cette image est-elle une archive ?',explication:'Non, il s’agit d’un QR généré pour tester le stockage.'},p_options:[{id:'a',texte:'Non',correcte:true},{id:'b',texte:'Oui',correcte:false}]});assert.ifError(step.error)
+ const {readFileSync}=await import('node:fs');const path='memorial/e2e-'+crypto.randomUUID()+'.png';assert.ifError((await admin.storage.from('memorial-medias').upload(path,readFileSync('public/qr-codes/101.png'),{contentType:'image/png'})).error)
+ const archive=await admin.from('archives').insert({etape_id:step.data,titre:'E2E image synthétique',type:'photographie',nature:'reconstitution',source:'QR généré par le projet',droits:'Fixture technique du projet Memorial',chemin:path,statut:'brouillon'}).select('id').single();assert.ifError(archive.error)
+ assert.ok((await anon.storage.from('memorial-medias').createSignedUrl(path,60)).error)
+ assert.ok((await visitor.storage.from('memorial-medias').createSignedUrl(path,60)).error)
+ assert.ifError((await admin.from('archives').update({statut:'publie'}).eq('id',archive.data.id)).error)
+ assert.ifError((await admin.from('etapes').update({statut:'publie'}).eq('id',step.data)).error)
+ assert.ifError((await admin.from('enquetes').update({statut:'publie'}).eq('id',enquiryId)).error)
+ const signed=await anon.storage.from('memorial-medias').createSignedUrl(path,60);assert.ifError(signed.error);assert.equal((await fetch(signed.data.signedUrl)).status,200)
+ assert.ifError((await admin.from('enquetes').update({statut:'brouillon'}).eq('id',enquiryId)).error)
+ assert.ok((await anon.storage.from('memorial-medias').createSignedUrl(path,60)).error)
+ console.log('Private draft denied; published synthetic media fetched; withdrawn media denied for new signed URLs. Fixture retained in draft.')
+ }finally{if(enquiryId)await admin.from('enquetes').update({statut:'brouillon'}).eq('id',enquiryId);await admin.auth.signOut();await visitor.auth.signOut()}
+})
