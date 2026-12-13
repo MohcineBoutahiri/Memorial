@@ -7,6 +7,7 @@ import { useProgress } from '../stores/progress'
 import { setChapter } from '../stores/ui'
 import { stage, stageOk } from '../three/stage'
 import type { Archive } from '../types'
+import { authUser } from '../services/auth'
 
 const { enquete } = useEnquete(() => 1)
 const p = useProgress()
@@ -24,7 +25,7 @@ const docs = computed<Archive[]>(() => (enquete.value?.etapes ?? []).flatMap((e)
 function enter() {
   if (!enquete.value) return
   const go = () => router.push(`/enquete/${enquete.value!.id}`)
-  if (!stageOk.value || matchMedia('(prefers-reduced-motion: reduce)').matches) return go()
+  if (!authUser.value || !stageOk.value || matchMedia('(prefers-reduced-motion: reduce)').matches) return go()
   entering.value = true
   stage.gate()
   setTimeout(go, 1900)
@@ -34,7 +35,7 @@ function enter() {
 <template>
   <section v-if="enquete" class="stack">
     <button class="btn red big" :disabled="entering" @click="enter">
-      {{ entering ? 'Passage de la porte…' : started ? `Reprendre l’enquête (${p.done.length} sur ${enquete.etapes.length})` : 'Entrer dans le Fort' }}
+      {{ entering ? 'Passage de la porte…' : started ? `Reprendre l’enquête (${p.done.length} sur ${enquete.etapes.length})` : 'Commencer l’enquête' }}
     </button>
     <button v-if="started" class="btn ghost" @click="p.reset()">Recommencer depuis le début</button>
 

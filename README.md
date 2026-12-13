@@ -21,6 +21,13 @@ Prototype visiteur de l’enquête pilote, construit avec la pile technique du d
 
 ## Lancer le projet
 
+L’API de cette branche inclut désormais l’authentification. Avant `npm run api`,
+configurer le secret serveur et lancer les migrations selon
+[le guide d’authentification](docs/authentification.md).
+L’accueil et la scène 3D restent accessibles sans compte. Pour ouvrir l’enquête,
+ses étapes, la fresque ou un QR, démarrer l’API et se connecter. Les données de
+visite utilisent toujours le JSON local par défaut ; le carnet reste sur l’appareil.
+
 ```bash
 npm install
 npm run dev          # front sur http://localhost:5173 (lit le JSON local)

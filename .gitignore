@@ -2,3 +2,9 @@ node_modules
 dist
 dist-demo
 .env
+.env.*
+!.env.example
+server/data/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal

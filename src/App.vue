@@ -1,15 +1,19 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import InspectBar from './components/InspectBar.vue'
 import PhotoViewer from './components/PhotoViewer.vue'
 import Stage3D from './components/Stage3D.vue'
+import AuthLayout from './components/AuthLayout.vue'
+import SessionMenu from './components/SessionMenu.vue'
+import { refreshSession } from './services/auth'
 import { stage, stageOk } from './three/stage'
 import { soundOff, soundOn } from './three/ambience'
 import { chapter, inspecting, looked, panelOpen } from './stores/ui'
 
 // Immersion : la scène 3D occupe tout l'écran, les contenus vivent dans un panneau repliable.
 const route = useRoute()
+onMounted(() => { void refreshSession().catch(() => { /* l’accueil reste accessible sans API */ }) })
 const scroller = ref<HTMLElement>()
 watch(() => route.fullPath, () => { panelOpen.value = false; scroller.value?.scrollTo({ top: 0 }) })
 const sound = ref(false)
@@ -28,6 +32,8 @@ function onScroll() {
 </script>
 
 <template>
+  <AuthLayout v-if="route.meta.authLayout"><RouterView /></AuthLayout>
+  <template v-else>
   <Stage3D />
   <header class="top">
     <RouterLink to="/" class="brand" aria-label="Accueil – Les Traces de la Mémoire">
@@ -35,6 +41,7 @@ function onScroll() {
       <span>Les Traces <em>de la</em> Mémoire</span>
     </RouterLink>
     <div class="tools">
+      <SessionMenu />
       <button class="tool" :aria-pressed="sound" :title="sound ? 'Couper le son d’ambiance' : 'Activer le son d’ambiance'" @click="toggleSound">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" /><path v-if="sound" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" /><path v-else d="M17 9l5 6M22 9l-5 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
         <span class="sr">Son</span>
@@ -78,6 +85,7 @@ function onScroll() {
 
   <InspectBar />
   <PhotoViewer />
+  </template>
 </template>
 
 <style scoped>
@@ -85,11 +93,12 @@ function onScroll() {
   position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: calc(10px + env(safe-area-inset-top)) 18px 10px;
+  background: rgb(25 14 31 / .6); backdrop-filter: blur(12px); border-bottom: 1px solid rgb(255 255 255 / .16);
 }
 .brand { display: flex; align-items: center; gap: 8px; font: 650 18px/1 var(--display); color: #fbf3e8; text-decoration: none; text-shadow: 0 1px 10px rgb(0 0 0 / .5); }
 .brand em { font-style: italic; font-weight: 400; }
-.brand svg { width: 22px; height: 22px; }
-.tools { display: flex; gap: 8px; }
+.brand svg { width: 22px; height: 22px; flex: none; }
+.tools { display: flex; align-items: center; gap: 8px; flex: none; }
 .tool { width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgb(255 255 255 / .25); background: rgb(30 18 36 / .45); color: #fbf3e8; display: grid; place-items: center; cursor: pointer; backdrop-filter: blur(6px); }
 .tool[aria-pressed='true'] { background: var(--red); border-color: var(--red); }
 .tool svg { width: 20px; height: 20px; }
@@ -131,5 +140,16 @@ function onScroll() {
   .hud.away { transform: translateX(120%); }
   .chapter { top: auto; bottom: 48px; left: 24px; max-width: calc(100% - 520px); }
   .chapter h1 { font-size: 58px; }
+}
+@media (max-width: 600px) {
+  .top { gap: 8px; padding-inline: 12px; }
+  .brand { max-width: 150px; font-size: 15px; line-height: 1.15; gap: 5px; }
+  .tools { gap: 5px; }
+  .tool { width: 36px; height: 36px; }
+  .chapter { top: calc(78px + env(safe-area-inset-top)); }
+}
+@media (max-width: 380px) {
+  .brand { max-width: 110px; font-size: 13px; }
+  .tool { width: 32px; height: 32px; }
 }
 </style>
