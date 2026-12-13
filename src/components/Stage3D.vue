@@ -14,7 +14,7 @@ const ready = ref(false)
 const route = useRoute()
 const router = useRouter()
 const p = useProgress()
-const { enquete } = useEnquete(() => 1)
+const { enquete } = useEnquete(() => Number(route.params.id) || 1)
 
 const routeOrdre = computed(() => (route.name === 'etape' ? Number(route.params.ordre) : undefined))
 const current = computed(() => routeOrdre.value ?? enquete.value?.etapes.find((e) => !p.isDone(e.ordre))?.ordre)
@@ -51,17 +51,18 @@ function takeInHand(d: Archive) {
 }
 
 onMounted(async () => {
-  const mod = await import('../three/fortScene')
-  if (!mod.webglAvailable() || !host.value) { stageOk.value = false; return }
   try {
+    const mod = await import('../three/fortScene')
+    if (!mod.webglAvailable() || !host.value) { stageOk.value = false; return }
     stageScene.value = new mod.FortScene(host.value, {
       reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
-      onSelect: (o) => router.push(`/enquete/1/etape/${o}`),
+      onSelect: (o) => router.push(`/enquete/${enquete.value?.id || 1}/etape/${o}`),
       onPhoto: (id) => { const d = allDocs.value.find((x) => x.id === id); if (d) takeInHand(d) },
       onInspectEnd: () => { inspecting.value = null; flipped.value = false },
       onLook: () => { looked.value = true },
     })
   } catch { stageOk.value = false; return }
+  host.value?.querySelector('canvas')?.addEventListener('webglcontextlost', () => { stageScene.value?.dispose(); stageScene.value=null; stageOk.value=false; docHandler.open=null; inspecting.value=null })
   // un document de l'étape en cours se prend en main dans la 3D ; sinon, visionneuse classique
   docHandler.open = (d) => {
     if (!stageScene.value || routeOrdre.value === undefined || !p.isUnlocked(routeOrdre.value)) return false

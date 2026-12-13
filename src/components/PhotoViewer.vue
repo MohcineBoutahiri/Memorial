@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { nextTick,onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { docUrl, viewer } from '../stores/ui'
 
 const back = ref(false)
-watch(viewer, () => { back.value = false })
+const dialog = ref<HTMLElement>()
+let previous: HTMLElement|null=null
+watch(viewer, async (value) => { back.value = false; if(value){previous=document.activeElement as HTMLElement;await nextTick();dialog.value?.querySelector<HTMLButtonElement>('.close')?.focus()}else previous?.focus() })
+function trap(event:KeyboardEvent){const items=[...dialog.value?.querySelectorAll<HTMLElement>('button,a[href]')||[]];if(!items.length)return;const current=items.indexOf(document.activeElement as HTMLElement);const next=(current+(event.shiftKey?-1:1)+items.length)%items.length;event.preventDefault();items[next].focus()}
 const close = () => { viewer.value = null }
 const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
 onMounted(() => addEventListener('keydown', onKey))
@@ -12,7 +15,7 @@ onBeforeUnmount(() => removeEventListener('keydown', onKey))
 
 <template>
   <Transition name="zoom">
-    <div v-if="viewer?.src" class="viewer" role="dialog" aria-modal="true" :aria-label="viewer.titre" @click.self="close">
+    <div v-if="viewer?.src" ref="dialog" class="viewer" role="dialog" aria-modal="true" :aria-label="viewer.titre" @click.self="close" @keydown.tab="trap">
       <figure>
         <img :class="{ turned: back }" :src="docUrl(back && viewer.verso ? viewer.verso : viewer.src)" :alt="viewer.legende ?? viewer.titre" />
         <figcaption>

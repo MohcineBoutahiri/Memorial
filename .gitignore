@@ -8,3 +8,10 @@ server/data/
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal
+
+.agents/
+skills-lock.json
+.vercel/
+test-results/
+playwright-report/
+.env.test

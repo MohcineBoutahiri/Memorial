@@ -5,7 +5,7 @@ import { docUrl, openDoc } from '../stores/ui'
 
 const props = defineProps<{ archive: Archive; numero: number }>()
 const label = computed(() => ({ archive: 'Archive', temoignage: 'Témoignage', reconstitution: 'Reconstitution' }[props.archive.nature]))
-const verified = computed(() => props.archive.statut === 'publie')
+const verified = computed(() => props.archive.statut === 'publie' && props.archive.legendValidated !== false)
 const stampText = computed(() => verified.value ? 'Vérifiée' : props.archive.src ? 'Légende à valider' : 'À authentifier')
 const missing = (v: string | null) => v ?? '— à renseigner'
 </script>

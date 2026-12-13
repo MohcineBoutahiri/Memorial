@@ -1,0 +1,8 @@
+﻿<script setup lang="ts">
+import {ref} from 'vue'
+import {changePassword,requestPasswordReset,refreshSession} from '../services/auth'
+const email=ref(''),password=ref(''),confirm=ref(''),busy=ref(false),error=ref(''),notice=ref(''),recovery=ref(false)
+refreshSession().then(u=>{recovery.value=!!u}).catch(()=>{})
+async function submit(){busy.value=true;error.value='';try{if(recovery.value){if(password.value!==confirm.value)throw new Error('Les mots de passe doivent correspondre.');await changePassword(password.value);notice.value='Votre mot de passe est modifié.'}else{await requestPasswordReset(email.value);notice.value='Si un compte correspond à cette adresse, un lien de réinitialisation vous sera envoyé.'}}catch(e){error.value=(e as Error).message}finally{busy.value=false}}
+</script>
+<template><h1>{{recovery?'Nouveau mot de passe':'Mot de passe oublié'}}</h1><p v-if="error" class="auth-error" role="alert">{{error}}</p><p v-if="notice" class="auth-notice" role="status">{{notice}}</p><form v-else @submit.prevent="submit"><template v-if="recovery"><label>Nouveau mot de passe<input v-model="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label><label>Confirmer le mot de passe<input v-model="confirm" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label></template><label v-else>Adresse e-mail<input v-model="email" type="email" autocomplete="email" required></label><button class="btn red" :disabled="busy">{{busy?'Veuillez patienter…':recovery?'Enregistrer le mot de passe':'Recevoir le lien'}}</button></form><p><RouterLink to="/connexion">Retour à la connexion</RouterLink></p></template>

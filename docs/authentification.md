@@ -1,168 +1,93 @@
-# Authentification — lot local à revoir
+﻿# Authentification Supabase — état au 13 décembre 2026
 
-L’accueil et la scène 3D restent accessibles sans compte. L’ouverture de l’enquête,
-de ses étapes, de la fresque ou d’un QR exige désormais une session.
-Les écrans de compte sont accessibles à `http://localhost:5173/#/connexion`,
-`/#/profil` (ancien lien `/#/compte` conservé) et `/#/admin`.
-Ce lot met en place des comptes standards et administrateurs (`isAdmin`), sans
-outils d’édition ni distinction éditeur/validateur pour le moment.
+Le front Vue utilise Supabase Auth et PostgreSQL. L’ancien serveur Express / Better Auth / SQLite est conservé pour restauration, mais n’intervient plus dans cette version du front ni dans son hébergement statique.
 
-## Installation locale
+## Démarrer
 
-Node.js **22.13 ou supérieur** est nécessaire (`node:sqlite` et lecture du fichier `.env`).
-Utiliser de préférence une version LTS maintenue. Sous PowerShell, utiliser `npm.cmd`
-si la politique locale bloque `npm.ps1`.
+Node.js 22.13 ou supérieur :
 
 ```powershell
 npm.cmd ci
 Copy-Item .env.example .env
-node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
-```
-
-Copier la valeur générée dans `BETTER_AUTH_SECRET` dans `.env`. Ne pas partager
-cette valeur. Puis :
-
-```powershell
-npm.cmd run auth:migrate
-npm.cmd run api
-# Dans un autre terminal :
+# Renseigner les variables publiques Supabase dans .env
 npm.cmd run dev
 ```
 
-Utiliser `localhost` pour les deux services, conformément aux URL de `.env.example`.
-Vite relaie `/api` vers Express. `VITE_API_URL` concerne seulement les données de
-visite et peut rester absent : les formulaires de compte utilisent `/api` séparément.
-`VITE_AUTH_API_URL` est une surcharge facultative de l’origine de l’API de compte ;
-la laisser absente pour le proxy local et pour un hébergement sur la même origine.
+Ne pas écraser un `.env` existant. Variables :
 
-Les migrations explicites créent les tables Better Auth `user`, `account`,
-`session`, `verification` et `rateLimit`. Relancer `auth:migrate` après une évolution
-de schéma. La base SQLite est dans `server/data/auth.sqlite`, exclue de Git.
-Ne pas placer cette base dans `public/` ou `dist/`.
+- `VITE_SUPABASE_URL` : URL du projet Supabase.
+- `VITE_SUPABASE_PUBLISHABLE_KEY` : clé publiable destinée au navigateur.
+- `VITE_PUBLIC_SITE_URL` : origine HTTPS stable destinée aux QR de production.
 
-## Comptes et permissions
+Aucun secret, clé `service_role`, mot de passe de base ou secret Google dans une variable `VITE_`. Les secrets Google et SMTP se configurent uniquement dans Supabase. GitHub Pages et Vercel servent le front statique ; Supabase héberge Auth, la base, les règles RLS et Storage. Express n’est pas requis pour cette version.
 
-- **E-mail** : prénom, nom, adresse e-mail et mot de passe de 12 à 128 caractères. Better Auth
-  stocke un hachage **scrypt salé** dans `account.password`, jamais le mot de passe en clair.
-- **Google** : identité OAuth vérifiée par Better Auth ; aucun mot de passe local
-  n’est créé pour un compte Google seul. Les champs `given_name` et `family_name`
-  alimentent le prénom et le nom du profil.
-- La migration `auth:migrate` ajoute `firstName` et `lastName` aux comptes existants,
-  sans changer leur nom affiché, leurs mots de passe, leurs droits ou leurs sessions.
-  Un ancien compte peut compléter son identité dans « Mon profil » ; aucun découpage
-  automatique d’un nom affiché n’est effectué.
-- `user.createdAt` est attribué par le serveur. `user.isAdmin` vaut `false` par défaut
-  et ne peut pas être défini par inscription, modification du profil ou profil Google.
-- Les comptes e-mail et Google ne sont pas automatiquement fusionnés sur la seule
-  égalité d’adresse. Un compte e-mail existant doit continuer à utiliser son mode de connexion.
-- Les comptes standards peuvent consulter leur propre compte, pas l’administration.
+## Accès
 
-Pour autoriser un compte déjà créé, depuis le serveur uniquement :
+| Ressource | Sans session | Visiteur connecté | Administrateur |
+|---|---|---|---|
+| Accueil, scène 3D, enquête publiée, étapes, fresque, QR | Public | Public | Public |
+| Profil | Connexion requise | Son propre profil | Son propre profil |
+| Carnet | Local sur l’appareil | Local + synchronisation privée | Son propre carnet |
+| Administration et brouillons | Refusé | Refusé | Autorisé |
+| Changement de rôle | Refusé | Refusé | Compte confirmé, autre que soi |
 
-```powershell
-npm.cmd run auth:admin -- personne@exemple.fr
-# Retrait du droit :
-npm.cmd run auth:admin -- personne@exemple.fr --revoke
+Le modèle de ce lot comporte `visiteur` et `admin`. `AuthUser.isAdmin` est dérivé de `profiles.role` en base. Les rôles éditeur/validateur ne sont pas implémentés. Les métadonnées fournies à l’inscription ne donnent aucun droit.
+
+Les gardes Vue accompagnent les contrôles RLS et RPC en base : masquer un bouton ne constitue pas un contrôle d’autorisation. Les opérations sensibles vérifient le rôle actuel et la présence du `session_id` dans `auth.sessions`. Le profil ne permet de modifier que le prénom et le nom ; rôle, e-mail et date de création ne sont pas modifiables par ce chemin.
+
+## E-mail, Google et retour de connexion
+
+Inscription : prénom, nom, e-mail et mot de passe de 12 à 128 caractères dans le formulaire. Supabase conserve le hachage du mot de passe, jamais sa valeur en clair. La confirmation d’adresse est activée. Sans session retournée après inscription, l’écran demande de consulter sa messagerie et ne prétend pas que la connexion a réussi.
+
+Les liens de confirmation, de récupération et Google passent par le callback PKCE avant le montage de Vue Router. La destination interne demandée est conservée dans le callback et dans le stockage de session. Les destinations externes et les boucles vers la connexion sont refusées. Un retour vers un QR conserve sa cible et applique les règles normales de progression : aucune étape précédente n’est sautée.
+
+Dans Supabase → Authentication → URL Configuration, définir le Site URL sur le domaine final et autoriser explicitement les retours des origines utilisées (développement, Preview et production). Ne pas autoriser globalement tous les domaines Vercel. Le callback applicatif est de la forme `https://domaine/?next=%2Fe%2F101` ; le fragment Vue est reconstruit après échange du code.
+
+Pour Google, créer un client Web dans Google Cloud et enregistrer :
+
+```text
+https://tknqwqrweynpzmifgyzd.supabase.co/auth/v1/callback
 ```
 
-Ces commandes révoquent toutes les sessions du compte ; une reconnexion est nécessaire.
-Aucun formulaire ou endpoint public ne permet de changer `isAdmin`.
-Ne pas attribuer ce droit à une adresse dont l’identité n’a pas été vérifiée par l’équipe.
+Configurer les identifiants dans Supabase → Authentication → Sign In / Providers → Google. Le bouton reste désactivé avec une explication tant que Supabase annonce Google désactivé. Les prénoms et noms Google sont repris lorsqu’ils sont fournis ; un profil incomplet peut être complété.
 
-## Google OAuth
+Configurer un SMTP adapté dans Supabase avant ouverture publique des inscriptions et tester réception, confirmation et récupération avec une vraie boîte autorisée. Ces flux de messagerie et Google ne sont pas déclarés validés sans essai réel.
 
-Créer un client OAuth Google de type **application Web**, configurer son écran de
-consentement et les comptes de test si nécessaire. Définir côté serveur :
+## Sessions et carnet
 
-```dotenv
-GOOGLE_CLIENT_ID=
-GOOGLE_CLIENT_SECRET=
+Supabase gère la session et son renouvellement. Dans cette SPA, les jetons de session sont persistés par supabase-js dans le stockage du navigateur : protéger l’origine contre les injections de script et ne pas partager le profil navigateur. La déconnexion appelle Supabase Auth avec `scope: local`, puis revient à l’accueil ; elle ferme cette session et conserve les autres appareils connectés.
+
+Le menu affiche le prénom, s’ouvre au clic ou avec Flèche bas, respecte Tab et se ferme avec Échap en rendant le focus au bouton. Le profil affiche prénom, nom, e-mail et date de création.
+
+Le carnet local historique est préservé. Les comptes ont des copies locales distinctes. Les progressions synchronisées sont limitées à leur propriétaire par RLS ; les notes concurrentes sont conservées sous deux versions. Une panne réseau laisse la copie locale et une commande de nouvelle tentative. La visite reste publique et peut continuer sans compte.
+
+## Administrateur initial
+
+Créer d’abord un vrai compte et confirmer son adresse. Dans le SQL Editor Supabase, après vérification de son identité, attribuer le premier rôle :
+
+```sql
+update public.profiles
+set role = 'admin'
+where id = (
+  select id from auth.users
+  where email = 'adresse-verifiee@exemple.fr'
+    and email_confirmed_at is not null
+);
 ```
 
-Enregistrer exactement cette URI de redirection dans Google Cloud :
-`http://localhost:3000/api/auth/callback/google`.
-Le retour applicatif retrouve la destination demandée (par exemple `/#/e/103`),
-ou `http://localhost:5173/#/profil` en l’absence de destination.
-Sans les deux identifiants, le bouton Google reste désactivé avec une explication.
-En production, remplacer l’origine par celle de l’API HTTPS.
+Ne pas utiliser les comptes techniques de test comme comptes humains. L’ancien utilisateur dans `public.utilisateurs` ne devient pas automatiquement un compte Supabase Auth. Après le premier administrateur, l’interface utilise la RPC protégée `admin_set_role`.
 
-## Sessions et contrôles
-
-Better Auth gère les cookies HttpOnly/SameSite, la protection des origines, le flux
-OAuth avec état et PKCE, le hachage et la limitation des tentatives. Les sessions
-durent huit heures, sont conservées en base et révoquées à la déconnexion.
-Le cache de session dans le cookie est désactivé : le serveur relit les droits en base.
-Le navigateur ne conserve aucun jeton dans localStorage. Le carnet visiteur demeure indépendant.
-
-## Entrées de visite et retour après connexion
-
-« Commencer l’enquête » et « Reprendre l’enquête » ouvrent directement le parcours
-si la session est active. Sinon, le routeur ouvre `/#/connexion?redirect=…` avec trois
-choix : Google, e-mail, création de compte. Les liens directs passent par le même
-contrôle avant le montage de la vue ; un QR ne débloque donc aucune étape avant connexion.
-Le paramètre `redirect` n’accepte que les destinations internes prévues et exclut
-les URL externes ainsi que les boucles vers la connexion.
-
-Les connexions e-mail, inscriptions et retours Google reprennent cette destination.
-Le retour d’erreur Google la conserve également. Les règles de progression restent
-inchangées : un QR vers une étape ultérieure ne permet pas de sauter la précédente.
-Le menu de compte affiche le prénom, ou le nom affiché pour un compte ancien encore
-incomplet. Il se ferme avec Échap, un clic extérieur ou la sortie du focus ; Tab suit
-l’ordre normal des liens et boutons et Flèche bas ouvre le menu sur « Mon profil ».
-La déconnexion passe par `/api/auth/sign-out`, puis retourne à l’accueil sans effacer
-le carnet ni la progression. Le profil prépare une section de suivi futur ; aucune
-synchronisation de la progression n’est ajoutée dans ce lot.
-
-Le contrôle de session porte ici sur les écrans du parcours. Les données de démonstration
-et les archives déjà embarquées dans le front restent publiques ; ce contrôle n’est
-pas une protection de documents confidentiels.
-
-| Route | Accès |
-|---|---|
-| `GET /api/auth/config` | Public, indique seulement la disponibilité de Google |
-| `/api/auth/*` | Endpoints standards Better Auth d’inscription, connexion, session, déconnexion et OAuth |
-| `GET /api/me` | Session requise ; données du compte courant |
-| `/api/admin/*` | Session et `isAdmin=true` requis pour toutes les méthodes |
-| `GET /api/admin/status` | Vérifie l’accès administrateur, sans action éditoriale |
-| Routes de visite `/api/enquetes`, `/api/etapes`, `/api/lieux` | Publiques |
-
-Une absence de session renvoie **401**, un compte standard sur l’administration
-renvoie **403**. Les gardes Vue accompagnent ces contrôles serveur. CORS avec cookies
-est limité à l’origine du front. Le serveur écrase le champ IP utilisé pour la
-limitation, empêchant un client de contourner celle-ci avec un en-tête forgé.
-
-## Vérifications
+## Tests réellement exécutables
 
 ```powershell
-npm.cmd test
 npm.cmd run build
+# Front lancé sur le port attendu par playwright.config.ts (5176 par défaut)
+npm.cmd run test:e2e -- tests/public.spec.ts
+# .env.test ignoré par Git : E2E_VISITOR_EMAIL/PASSWORD, E2E_ADMIN_EMAIL/PASSWORD
+node --env-file=.env.test node_modules/@playwright/test/cli.js test tests/auth-admin.spec.ts
+node --env-file=.env --env-file=.env.test --test tests/security.test.mjs
 ```
 
-Les tests utilisent des bases en mémoire et des secrets aléatoires éphémères.
-Ils couvrent le hachage, la connexion/déconnexion, les sessions expirées ou falsifiées,
-les accès 401/403/200, l’impossibilité de s’attribuer `isAdmin`, les origines et
-redirections externes refusées, la limitation des tentatives et l’amorce Google.
-Ils ne remplacent pas un essai Google réel avec les identifiants du projet.
+Les comptes doivent être des fixtures dédiées et confirmées. Les tests administrateur créent un contenu synthétique puis le remettent en brouillon. Les tests n’envoient aucun vrai e-mail et ne simulent pas une réussite Google. Les traces navigateur contiennent des données de test : elles sont ignorées par Git. `npm test` conserve les tests du backend historique ; leur succès ne valide pas Supabase.
 
-## Avant hébergement
-
-GitHub Pages ne peut exécuter ni Express ni une base de comptes. Le workflow Pages
-reste manuel avec publication désactivée par défaut ; ce lot ne déploie rien.
-
-Pour une première installation, héberger Express et le front d’administration sur
-la **même origine HTTPS** : construire `dist/`, définir `SERVE_FRONTEND=true`,
-`NODE_ENV=production`, `BETTER_AUTH_URL` et `FRONTEND_URL` sur cette origine. Conserver
-les secrets dans l’environnement serveur. Aucun secret ne doit porter le préfixe
-`VITE_`, dont les valeurs sont embarquées dans le JavaScript public.
-
-SQLite convient à la revue locale et à un serveur unique disposant d’un **volume
-persistant privé**, avec sauvegardes. Avant un hébergement éphémère ou plusieurs
-instances, choisir un PostgreSQL persistant et adapter connexion et migrations ;
-aucune infrastructure ni migration PostgreSQL n’est provisionnée dans ce lot.
-Derrière un proxy, configurer uniquement les proxys de confiance connus pour
-obtenir l’adresse client réelle ; sinon la limite reste sûre mais partagée par
-les utilisateurs du même proxy. Ne jamais activer aveuglément `trust proxy=true`.
-
-L’envoi de mails de vérification et de réinitialisation de mot de passe n’est pas
-configuré dans ce lot local. Il faut le prévoir avant l’ouverture publique des
-inscriptions ; aucun texte de l’interface ne prétend qu’un mail est envoyé.
+Les migrations additives sont dans `supabase/migrations`. Ne pas réappliquer les migrations déjà enregistrées sur le projet existant. Les anciennes tables sont préservées, leur accès API public est retiré. La fonction de changement de rôle utilise volontairement des privilèges élevés, un `search_path` vide et une vérification serveur d’administrateur ; elle est interdite au rôle anonyme. La protection Supabase contre les mots de passe compromis reste à activer dans le tableau de bord.

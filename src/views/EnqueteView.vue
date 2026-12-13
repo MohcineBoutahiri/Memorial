@@ -3,13 +3,14 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import PlanMap from '../components/PlanMap.vue'
 import ProgressRail from '../components/ProgressRail.vue'
+import FetchState from '../components/FetchState.vue'
 import { useEnquete } from '../composables/useEnquete'
 import { useProgress } from '../stores/progress'
 import { stageOk } from '../three/stage'
 import { setChapter } from '../stores/ui'
 
 const props = defineProps<{ id: number }>()
-const { enquete } = useEnquete(() => props.id)
+const { enquete, error, loading, reload } = useEnquete(() => props.id)
 const p = useProgress()
 const router = useRouter()
 const show2d = ref(false)
@@ -20,10 +21,11 @@ setChapter('Dossier n° 01, le parcours', 'Le plan de l’enquête', stageOk.val
 </script>
 
 <template>
+  <FetchState :loading="loading" :error="error" @retry="reload" />
   <section v-if="enquete" class="stack">
     <div class="sheet rail-sheet">
       <ProgressRail :total="enquete.etapes.length" :is-done="p.isDone" :current="current" />
-      <button class="toggle" :aria-expanded="show2d || !stageOk" @click="show2d = !show2d">
+      <button v-if="stageOk" class="toggle" :aria-expanded="show2d" @click="show2d = !show2d">
         {{ show2d || !stageOk ? 'Masquer le plan 2D' : 'Afficher le plan 2D (accessible)' }}
       </button>
       <PlanMap v-if="show2d || !stageOk" class="plan2d" :etapes="enquete.etapes" :done="p.done" :is-reachable="p.isReachable" :current="current" @select="open" />

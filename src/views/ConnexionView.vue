@@ -9,6 +9,7 @@ const router = useRouter()
 const mode = ref<'choice' | 'login' | 'register'>('choice')
 const register = computed(() => mode.value === 'register')
 const destination = computed(() => safeDestination(route.query.redirect))
+const publicDestination = computed(() => /^\/(enquete|e)\//.test(destination.value || '') ? destination.value! : '/enquete/1')
 const firstName = ref('')
 const lastName = ref('')
 const email = ref('')
@@ -18,6 +19,7 @@ const busy = ref(false)
 const googleEnabled = ref(false)
 const error = ref(route.query.erreur === 'google' ? 'La connexion Google n’a pas abouti. Vous pouvez réessayer.'
   : route.query.erreur === 'service' ? 'Le serveur de connexion est indisponible. Réessayez dans un instant.' : '')
+const notice = ref(route.query.erreur === 'callback' ? 'Le lien de connexion n’a pas pu être utilisé. Connectez-vous par e-mail ou demandez un nouveau lien.' : '')
 
 onMounted(async () => {
   try {
@@ -25,7 +27,7 @@ onMounted(async () => {
     googleEnabled.value = config.googleEnabled
     if (user) await router.replace(destination.value || '/profil')
   }
-  catch { error.value = 'Le serveur de connexion est indisponible. Vérifiez qu’il est démarré puis réessayez.' }
+  catch { error.value = 'Le service de connexion est indisponible. Vérifiez votre connexion puis réessayez.' }
 })
 async function submit() {
   if (busy.value) return
@@ -34,8 +36,8 @@ async function submit() {
   busy.value = true
   try {
     if (register.value && (!firstName.value.trim() || !lastName.value.trim())) throw new Error('Renseignez votre prénom et votre nom.')
-    const user = register.value ? await signUp(firstName.value, lastName.value, email.value, password.value) : await signIn(email.value, password.value)
-    if (!user) throw new Error('La session n’a pas pu être ouverte. Réessayez de vous connecter.')
+    const user = register.value ? await signUp(firstName.value, lastName.value, email.value, password.value, destination.value) : await signIn(email.value, password.value)
+    if (!user) { password.value = ''; confirm.value = ''; notice.value = 'Consultez votre messagerie pour confirmer votre adresse, puis connectez-vous. Votre destination est conservée.'; return }
     password.value = ''; confirm.value = ''
     await router.replace(destination.value || '/profil')
   } catch (e) { error.value = (e as Error).message }
@@ -51,7 +53,8 @@ function switchMode(next: 'login' | 'register') { mode.value = next; error.value
 
 <template>
   <h1>{{ register ? 'Créer un compte' : 'Se connecter' }}</h1>
-  <p class="muted">L’accueil et le Fort en 3D restent accessibles librement. Connectez-vous pour ouvrir l’enquête.</p>
+  <p class="muted">La visite est accessible sans compte. Connectez-vous pour sauvegarder et retrouver votre progression.</p>
+  <p v-if="notice" class="auth-notice" role="status">{{notice}}</p>
   <p v-if="destination" class="auth-notice">Après connexion, vous retrouverez le point du parcours que vous avez demandé.</p>
   <p v-if="error" id="auth-error" class="auth-error" role="alert">{{ error }}</p>
   <div class="connection-choices" aria-label="Choisir un mode de connexion">
@@ -82,6 +85,8 @@ function switchMode(next: 'login' | 'register') { mode.value = next; error.value
       <button class="btn red" type="submit">{{ busy ? 'Connexion en cours…' : register ? 'Créer mon compte' : 'Me connecter' }}</button>
     </fieldset>
   </form>
+  <p><RouterLink to="/mot-de-passe">Mot de passe oublié ?</RouterLink></p>
+  <RouterLink class="btn ghost" :to="publicDestination">Continuer la visite sans compte</RouterLink>
 </template>
 
 <style scoped>

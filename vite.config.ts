@@ -7,6 +7,6 @@ export default defineConfig(({ mode }) => ({
   // Chemin relatif : fonctionne sur GitHub Pages (https://<compte>.github.io/<dépôt>/) sans configuration.
   base: './',
   plugins: [vue(), ...(mode === 'demo' ? [viteSingleFile()] : [])],
-  build: { outDir: mode === 'demo' ? 'dist-demo' : 'dist' },
+  build: { outDir: mode === 'demo' ? 'dist-demo' : 'dist', ...(mode === 'demo' ? {} : {rollupOptions:{output:{manualChunks(id:string){if(id.includes('/node_modules/@supabase/'))return 'supabase';if(id.includes('/node_modules/qrcode/'))return 'qr'}}}}) },
   server: { proxy: { '/api': 'http://localhost:3000' } },
 }))

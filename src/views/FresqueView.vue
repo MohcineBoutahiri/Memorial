@@ -3,11 +3,12 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import IllustrationFrame from '../components/IllustrationFrame.vue'
 import { setChapter } from '../stores/ui'
+import FetchState from '../components/FetchState.vue'
 import { useEnquete } from '../composables/useEnquete'
 import { useProgress } from '../stores/progress'
 
 const props = defineProps<{ id: number }>()
-const { enquete } = useEnquete(() => props.id)
+const { enquete, error, loading, reload } = useEnquete(() => props.id)
 const p = useProgress()
 const router = useRouter()
 const complete = computed(() => !!enquete.value && enquete.value.etapes.every((e) => p.isDone(e.ordre)))
@@ -16,6 +17,7 @@ function restart() { p.reset(); router.push('/') }
 </script>
 
 <template>
+  <FetchState :loading="loading" :error="error" @retry="reload" />
   <section v-if="enquete" class="stack">
 
     <div v-if="!complete" class="sheet stack">

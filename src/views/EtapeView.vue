@@ -9,11 +9,12 @@ import { panelOpen, setChapter } from '../stores/ui'
 import { watchEffect } from 'vue'
 import ProgressRail from '../components/ProgressRail.vue'
 import QuestionBlock from '../components/QuestionBlock.vue'
+import FetchState from '../components/FetchState.vue'
 import { useEnquete } from '../composables/useEnquete'
 import { useProgress } from '../stores/progress'
 
 const props = defineProps<{ id: number; ordre: number }>()
-const { enquete } = useEnquete(() => props.id)
+const { enquete, error, loading, reload } = useEnquete(() => props.id)
 const p = useProgress()
 const router = useRouter()
 
@@ -41,6 +42,8 @@ function next() {
 </script>
 
 <template>
+  <FetchState :loading="loading" :error="error" @retry="reload" />
+  <div v-if="!loading && !error && !etape" class="sheet stack"><p role="alert">Cette étape est introuvable ou non publiée.</p><RouterLink class="btn ghost" :to="`/enquete/${id}`">Retour au plan</RouterLink></div>
   <section v-if="etape" class="stack">
     <div class="sheet rail"><ProgressRail :total="total" :is-done="p.isDone" :current="ordre" /></div>
 

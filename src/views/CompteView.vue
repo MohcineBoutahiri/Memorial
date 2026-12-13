@@ -2,7 +2,9 @@
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { authUser, signOut, updateIdentity } from '../services/auth'
+import { useProgress } from '../stores/progress'
 const route = useRoute()
+const progress=useProgress()
 const router = useRouter()
 const busy = ref(false)
 const error = ref('')
@@ -45,9 +47,10 @@ async function saveIdentity() {
   <p v-if="saved" role="status">Votre profil est enregistré.</p>
   <section class="follow-up" aria-labelledby="follow-up-title">
     <h2 id="follow-up-title">Mon enquête</h2>
-    <p>Le suivi de votre enquête dans le profil sera disponible prochainement.</p>
-    <p class="small muted">Pour le moment, votre carnet et votre progression restent enregistrés sur cet appareil, indépendamment de votre compte.</p>
-    <RouterLink class="btn ghost" to="/enquete/1">Retrouver mon enquête</RouterLink>
+    <p>{{progress.done.length}} étape(s) classée(s) dans l’enquête {{progress.activeEnquete}}.</p>
+    <p class="small muted" role="status">{{progress.syncStatus}}</p>
+    <button class="btn ghost" :disabled="progress.syncing" @click="progress.synchronize">Synchroniser mon carnet</button>
+    <RouterLink class="btn ghost" :to="`/enquete/${progress.activeEnquete}`">Retrouver mon enquête</RouterLink>
   </section>
   <RouterLink v-if="authUser?.isAdmin" class="btn ghost" to="/admin">Ouvrir l’administration</RouterLink>
   <p v-if="error" class="auth-error" role="alert">{{ error }}</p>

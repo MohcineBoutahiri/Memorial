@@ -117,7 +117,7 @@ textarea {
     repeating-linear-gradient(transparent 0 29px, #b9c6e0 29px 30px);
   background-attachment: local;
 }
-textarea:focus { outline: none; }
+textarea:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
 
 .fade-enter-active, .fade-leave-active { transition: opacity .25s ease, transform .25s ease; }
 .fade-enter-from { opacity: 0; transform: translateY(8px) rotate(.3deg); }

@@ -1,0 +1,2 @@
+﻿<script setup lang="ts">defineProps<{loading:boolean;error:string|null}>();defineEmits<{retry:[]}>()</script>
+<template><div v-if="loading || error" class="sheet stack"><p v-if="loading" role="status">Chargement du dossier…</p><template v-else><p role="alert">{{error}}</p><button class="btn red" @click="$emit('retry')">Réessayer</button><RouterLink class="btn ghost" to="/">Retour à l’accueil</RouterLink></template></div></template>

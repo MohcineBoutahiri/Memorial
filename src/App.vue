@@ -6,13 +6,15 @@ import PhotoViewer from './components/PhotoViewer.vue'
 import Stage3D from './components/Stage3D.vue'
 import AuthLayout from './components/AuthLayout.vue'
 import SessionMenu from './components/SessionMenu.vue'
-import { refreshSession } from './services/auth'
+import { refreshSession,authUser } from './services/auth'
+import { useProgress } from './stores/progress'
 import { stage, stageOk } from './three/stage'
 import { soundOff, soundOn } from './three/ambience'
 import { chapter, inspecting, looked, panelOpen } from './stores/ui'
 
 // Immersion : la scène 3D occupe tout l'écran, les contenus vivent dans un panneau repliable.
 const route = useRoute()
+const progress = useProgress()
 onMounted(() => { void refreshSession().catch(() => { /* l’accueil reste accessible sans API */ }) })
 const scroller = ref<HTMLElement>()
 watch(() => route.fullPath, () => { panelOpen.value = false; scroller.value?.scrollTo({ top: 0 }) })
@@ -32,7 +34,8 @@ function onScroll() {
 </script>
 
 <template>
-  <AuthLayout v-if="route.meta.authLayout"><RouterView /></AuthLayout>
+  <RouterView v-if="route.meta.adminLayout" />
+  <AuthLayout v-else-if="route.meta.authLayout"><RouterView /></AuthLayout>
   <template v-else>
   <Stage3D />
   <header class="top">
@@ -67,7 +70,7 @@ function onScroll() {
     </p>
   </Transition>
 
-  <section class="hud" :class="{ open: panelOpen, away: !!inspecting }" aria-label="Contenu de la page">
+  <section class="hud" :class="{ open: panelOpen || !stageOk, away: !!inspecting }" aria-label="Contenu de la page">
     <button class="handle" :aria-expanded="panelOpen" @click="panelOpen = !panelOpen">
       <span class="grip" aria-hidden="true" />
       <span class="lbl">{{ panelOpen ? 'Réduire pour voir le Fort' : 'Déplier le dossier' }}</span>
@@ -77,6 +80,9 @@ function onScroll() {
         <Transition name="flip" mode="out-in"><component :is="Component" :key="r.fullPath" /></Transition>
       </RouterView>
       <footer class="guard">
+        <p role="status">{{progress.syncStatus}}</p>
+        <RouterLink v-if="!authUser" :to="{path:'/connexion',query:{redirect:route.name==='accueil'?'/enquete/1':route.fullPath}}">Se connecter pour retrouver sa progression</RouterLink>
+        <button v-else class="sync-retry" :disabled="progress.syncing" @click="progress.synchronize">{{progress.syncing?'Synchronisation…':'Synchroniser mon carnet'}}</button>
         <p class="eyebrow">Charte du dispositif</p>
         <p class="small muted">Aucun fait inventé, reconstitutions signalées, pas de score. La maquette 3D est schématique, d’après le plan de 1944. Photographies : Mémorial national des femmes en résistance et en déportation, diffusion autorisée pour le projet Paris 8.</p>
       </footer>
@@ -133,6 +139,7 @@ function onScroll() {
 .hud-scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 4px 18px calc(28px + env(safe-area-inset-bottom)); perspective: 1400px; }
 .guard { margin-top: 34px; padding-top: 16px; border-top: 1px dashed var(--line); text-align: center; }
 .guard p { margin: 4px 0; }
+.sync-retry { font: inherit; border: 0; background: none; color: var(--plum); text-decoration: underline; cursor: pointer; min-height: 44px; }
 
 @media (min-width: 960px) {
   .hud, .hud.open { left: auto; right: 18px; bottom: 18px; top: 76px; transform: none; width: 440px; height: auto; border-radius: 16px; }

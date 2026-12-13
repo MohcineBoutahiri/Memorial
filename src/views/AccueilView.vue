@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import DocStrip from '../components/DocStrip.vue'
+import FetchState from '../components/FetchState.vue'
 import { useEnquete } from '../composables/useEnquete'
 import { useProgress } from '../stores/progress'
 import { setChapter } from '../stores/ui'
@@ -9,7 +10,7 @@ import { stage, stageOk } from '../three/stage'
 import type { Archive } from '../types'
 import { authUser } from '../services/auth'
 
-const { enquete } = useEnquete(() => 1)
+const { enquete, error, loading, reload } = useEnquete(() => 1)
 const p = useProgress()
 const router = useRouter()
 const started = computed(() => p.done.length > 0)
@@ -33,6 +34,7 @@ function enter() {
 </script>
 
 <template>
+  <FetchState :loading="loading" :error="error" @retry="reload" />
   <section v-if="enquete" class="stack">
     <button class="btn red big" :disabled="entering" @click="enter">
       {{ entering ? 'Passage de la porte…' : started ? `Reprendre l’enquête (${p.done.length} sur ${enquete.etapes.length})` : 'Commencer l’enquête' }}

@@ -22,4 +22,4 @@ export const looked = ref(false)
 export const docHandler: { open: ((d: Archive) => boolean) | null } = { open: null }
 export function openDoc(d: Archive) { if (!docHandler.open?.(d)) viewer.value = d }
 
-export const docUrl = (src: string) => `${import.meta.env.BASE_URL}${src}`
+export const docUrl = (src: string) => src.startsWith('https://') ? src : `${import.meta.env.BASE_URL}${src}`

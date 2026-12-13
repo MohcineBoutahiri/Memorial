@@ -1,31 +1,78 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import { adminStatus, AuthError } from '../services/auth'
-import { useRouter } from 'vue-router'
-const router = useRouter()
-const message = ref('')
-const error = ref('')
-const loading = ref(true)
-async function check() {
-  loading.value = true; error.value = ''; message.value = ''
-  try { message.value = (await adminStatus()).message }
-  catch (e) {
-    if (e instanceof AuthError && e.status === 401) await router.replace('/connexion')
-    else if (e instanceof AuthError && e.status === 403) await router.replace('/compte?acces=refuse')
-    else error.value = (e as Error).message
-  } finally { loading.value = false }
-}
-onMounted(check)
+import {computed,nextTick,onMounted,reactive,ref,watch} from 'vue'
+import {useRoute,useRouter} from 'vue-router'
+import {LayoutDashboard,BookOpen,MapPin,Image,Users,QrCode,ChartColumn,Settings,Menu,PanelLeftClose,LogOut,FileText,Search,Plus,ChevronRight,ArrowUp,ArrowDown,ExternalLink} from '@lucide/vue'
+import {authUser,signOut} from '../services/auth'
+import {supabase} from '../services/supabase'
+import {adminTables,listAdmin,stats,saveRecord,saveStep,reorderStep,uploadArchive,exportQr,qrLink,qrSvg,printableQrs} from '../services/admin'
+const route=useRoute(),router=useRouter()
+const items=[{id:'dashboard',label:'Tableau de bord',icon:LayoutDashboard},{id:'enquetes',label:'Enquêtes',icon:BookOpen},{id:'etapes',label:'Étapes',icon:FileText},{id:'lieux',label:'Lieux',icon:MapPin},{id:'archives',label:'Archives et médias',icon:Image},{id:'qr',label:'QR codes',icon:QrCode},{id:'utilisateurs',label:'Utilisateurs',icon:Users},{id:'statistiques',label:'Statistiques',icon:ChartColumn},{id:'parametres',label:'Paramètres',icon:Settings}]
+const section=computed(()=>String(route.params.section||'dashboard'))
+const current=computed(()=>items.find(i=>i.id===section.value)||items[0])
+const mobileOpen=ref(false),collapsed=ref(false),loading=ref(true),busy=ref(false),error=ref(''),notice=ref(''),search=ref('')
+const rows=ref<any[]>([]),enquetes=ref<any[]>([]),etapes=ref<any[]>([]),lieux=ref<any[]>([]),activity=ref<any[]>([]),metrics=ref<Record<string,number>>({})
+const filtered=computed(()=>rows.value.filter(r=>[r.titre,r.nom,r.email,r.code,r.first_name,r.last_name].filter(Boolean).join(' ').toLowerCase().includes(search.value.toLowerCase())))
+const labels:Record<string,string>={enquetes:'Enquêtes',etapes:'Étapes',utilisateurs:'Utilisateurs',qr:'QR codes',publiees:'Publiées',brouillons:'Brouillons'}
+async function load(){loading.value=true;error.value='';mobileOpen.value=false;try{const [m,e,s,l,a]=await Promise.all([stats(),listAdmin('enquetes'),listAdmin('etapes'),listAdmin('lieux'),listAdmin('activity')]);metrics.value=m;enquetes.value=e;etapes.value=s;lieux.value=l;activity.value=a.slice().sort((a,b)=>b.created_at.localeCompare(a.created_at)).slice(0,8);const table=adminTables[section.value as keyof typeof adminTables];rows.value=table?await listAdmin(table):[]}catch(e){error.value=(e as Error).message}finally{loading.value=false}}
+watch(section,()=>{search.value='';void load()},{immediate:true})
+async function action(work:()=>Promise<unknown>,message='Modification enregistrée.'){busy.value=true;error.value='';notice.value='';try{await work();notice.value=message;await load()}catch(e){error.value=(e as Error).message}finally{busy.value=false}}
+async function logout(){await action(async()=>{await signOut();await router.replace('/')},'')}
+const editor=ref(false),editingId=ref<string|null>(null),editorTitle=ref(''),form=reactive<Record<string,any>>({}),question=reactive({libelle:'',explication:''}),options=ref([{id:'a',texte:'',correcte:true},{id:'b',texte:'',correcte:false},{id:'c',texte:'',correcte:false}]),file=ref<File|null>(null),dialog=ref<HTMLElement>()
+let previous:HTMLElement|null=null
+interface Field {key:string;label:string;kind?:string;required?:boolean;values?:{id:string;label:string}[]}
+const fields=computed<Field[]>(()=>{
+const publication={key:'statut',label:'Publication',kind:'select',values:[{id:'brouillon',label:'Brouillon'},{id:'publie',label:'Publié'}]}
+if(section.value==='enquetes')return[{key:'titre',label:'Titre',required:true},{key:'description',label:'Description',kind:'textarea'},{key:'question_centrale',label:'Question centrale',kind:'textarea',required:true},publication]
+if(section.value==='etapes')return[{key:'enquete_id',label:'Enquête',kind:'select',required:true,values:enquetes.value.map(e=>({id:e.id,label:e.titre}))},{key:'ordre',label:'Ordre',kind:'number',required:true},{key:'titre',label:'Titre',required:true},{key:'consigne',label:'Consigne',kind:'textarea',required:true},{key:'lieu_id',label:'Lieu',kind:'select',values:lieux.value.map(l=>({id:l.id,label:l.nom}))},publication]
+if(section.value==='lieux')return[{key:'nom',label:'Nom du lieu',required:true},{key:'description',label:'Description',kind:'textarea'},{key:'x',label:'Position X (0 à 1000)',kind:'number',required:true},{key:'y',label:'Position Y (0 à 600)',kind:'number',required:true},{key:'accessible',label:'Lieu accessible',kind:'checkbox'}]
+if(section.value==='archives')return[{key:'etape_id',label:'Étape associée',kind:'select',required:true,values:etapes.value.map(s=>({id:s.id,label:s.titre}))},{key:'titre',label:'Titre',required:true},{key:'nature',label:'Nature',kind:'select',values:[{id:'archive',label:'Archive'},{id:'temoignage',label:'Témoignage'},{id:'reconstitution',label:'Reconstitution signalée'}]},{key:'source',label:'Source',required:true},{key:'cote',label:'Cote'},{key:'droits',label:'Droits de diffusion',required:true},{key:'auteur',label:'Auteur'},{key:'date',label:'Date'},{key:'legende',label:'Légende',kind:'textarea'},{key:'legende_validee',label:'Légende historiquement validée',kind:'checkbox'},publication]
+return[]})
+async function edit(row?:any){previous=document.activeElement as HTMLElement;editingId.value=row?.id||null;editorTitle.value=row?'Modifier':'Créer';for(const key of Object.keys(form))delete form[key];for(const field of fields.value)form[field.key]=row?.[field.key]??(field.kind==='checkbox'?false:field.kind==='number'?1:field.values?.[0]?.id||'');if(section.value==='lieux'&&!row){form.x=500;form.y=300;form.accessible=true}file.value=null;const q=Array.isArray(row?.questions)?row.questions[0]:row?.questions;question.libelle=q?.libelle||'';question.explication=q?.explication||'';options.value=q?.reponses?.length?q.reponses.map((r:any)=>({id:r.code,texte:r.texte,correcte:r.correcte})):[{id:'a',texte:'',correcte:true},{id:'b',texte:'',correcte:false},{id:'c',texte:'',correcte:false}];editor.value=true;await nextTick();dialog.value?.querySelector<HTMLInputElement>('input,select')?.focus()}
+function close(){editor.value=false;previous?.focus()}
+function trap(e:KeyboardEvent){const list=[...dialog.value?.querySelectorAll<HTMLElement>('button:not([disabled]),input:not([disabled]),textarea,select')||[]];if(!list.length)return;const i=list.indexOf(document.activeElement as HTMLElement);if((e.shiftKey&&i<=0)||(!e.shiftKey&&i===list.length-1)){e.preventDefault();list[e.shiftKey?list.length-1:0].focus()}}
+async function save(){busy.value=true;error.value='';let uploaded:string|null=null;try{const table=adminTables[section.value as keyof typeof adminTables];const value={...form};for(const f of fields.value)if(f.kind==='number')value[f.key]=Number(value[f.key]);if(section.value==='etapes'){if(!question.explication.trim())throw new Error('Renseignez l’explication de la question.');await saveStep(editingId.value,value,{...question},options.value.filter(o=>o.texte.trim()))}else{if(section.value==='archives'){if(file.value){uploaded=await uploadArchive(file.value);value.chemin=uploaded}if(!editingId.value&&!uploaded)throw new Error('Choisissez une image à importer.');value.type='photographie'}if(editingId.value&&form.statut==='brouillon'&&rows.value.find(r=>r.id===editingId.value)?.statut==='publie'&&!confirm('Retirer ce contenu de la visite publique ?'))return;await saveRecord(table,editingId.value,value)}close();notice.value='Enregistrement effectué.';await load()}catch(e){error.value=(e as Error).message;if(uploaded)await supabase.storage.from('memorial-medias').remove([uploaded])}finally{busy.value=false}}
+function selectFile(e:Event){file.value=(e.target as HTMLInputElement).files?.[0]||null}
+const qrPreview=ref(''),previewLink=ref('')
+async function showQr(row:any){await action(async()=>{previewLink.value=await qrLink(row.code);qrPreview.value=await qrSvg(previewLink.value)},'Aperçu du QR généré.')}
+async function copyLink(code:string){await action(async()=>navigator.clipboard.writeText(await qrLink(code)),'Lien copié.')}
+async function setRole(row:any){if(!confirm(`Attribuer le rôle ${row.role==='admin'?'visiteur':'administrateur'} à ${row.email} ?`))return;await action(async()=>{const{error}=await supabase.rpc('admin_set_role',{target_id:row.id,new_role:row.role==='admin'?'visiteur':'admin'});if(error)throw new Error('Modification refusée : vérifiez que l’adresse est confirmée et qu’il ne s’agit pas de votre propre compte.')})}
+const publicUrl=ref('')
+watch(rows,()=>{if(section.value==='parametres')publicUrl.value=rows.value[0]?.public_url||''})
+async function saveUrl(){const u=new URL(publicUrl.value);if(u.protocol!=='https:'||u.hostname.includes('-git-')){error.value='Utilisez le domaine HTTPS stable de production.';return}await action(()=>saveRecord('site_settings','1',{public_url:u.origin}))}
+onMounted(()=>{document.title='Administration · Memorial'})
 </script>
 
 <template>
-  <h1>Administration</h1>
-  <p v-if="loading" role="status">Vérification de vos accès…</p>
-  <p v-else-if="message" class="auth-notice" role="status">{{ message }}</p>
-  <template v-if="error">
-    <p class="auth-error" role="alert">{{ error }}</p>
-    <button class="btn ghost" @click="check">Réessayer</button>
-  </template>
-  <p>Votre espace d’administration est protégé. Les outils d’édition seront ajoutés dans un prochain lot.</p>
-  <RouterLink class="btn ghost" to="/profil">Mon profil et déconnexion</RouterLink>
+ <div class="admin-shell" :class="{collapsed}">
+  <button v-if="mobileOpen" class="admin-scrim" aria-label="Fermer la navigation" @click="mobileOpen=false" />
+  <aside class="admin-sidebar" :class="{visible:mobileOpen}" aria-label="Administration">
+   <RouterLink class="admin-brand" to="/admin"><span class="brand-mark">M</span><span v-if="!collapsed">Memorial<small>Les Traces de la Mémoire</small></span></RouterLink>
+   <button class="sidebar-collapse" aria-label="Réduire la navigation" :aria-expanded="!collapsed" @click="collapsed=!collapsed"><PanelLeftClose :size="20" /></button>
+   <nav aria-label="Sections de l’administration"><RouterLink v-for="item in items" :key="item.id" :to="item.id==='dashboard'?'/admin':'/admin/'+item.id" :class="{active:section===item.id}" :title="item.label"><component :is="item.icon" :size="20" /><span v-if="!collapsed">{{item.label}}</span></RouterLink></nav>
+   <div class="sidebar-bottom"><RouterLink to="/"><ExternalLink :size="18"/><span v-if="!collapsed">Ouvrir la visite</span></RouterLink><button :disabled="busy" @click="logout"><LogOut :size="18"/><span v-if="!collapsed">Déconnexion</span></button></div>
+  </aside>
+  <div class="admin-workspace">
+   <header class="admin-navbar"><button class="admin-mobile-button" aria-label="Ouvrir la navigation" :aria-expanded="mobileOpen" @click="mobileOpen=!mobileOpen"><Menu :size="24"/></button><div class="breadcrumb"><span>Administration</span><ChevronRight :size="14"/><strong>{{current.label}}</strong></div><RouterLink class="admin-profile" to="/profil"><span class="avatar">{{(authUser?.firstName||'A').slice(0,1)}}</span><span>{{authUser?.firstName||'Mon profil'}}</span></RouterLink></header>
+   <main class="admin-main">
+    <div class="page-heading"><div><p class="admin-eyebrow">FORT DE ROMAINVILLE</p><h1>{{current.label}}</h1><p class="admin-intro">{{section==='dashboard'?'Préserver les sources, transmettre les parcours.':'Contenus et données de votre espace Memorial.'}}</p></div><button v-if="['enquetes','etapes','lieux','archives'].includes(section)" class="admin-btn primary" @click="edit()"><Plus :size="18"/>{{section==='archives'?'Importer une archive':'Créer'}}</button></div>
+    <p v-if="notice" class="admin-notice" role="status">{{notice}}</p><div v-if="error" class="admin-error" role="alert">{{error}} <button class="admin-btn" @click="load">Réessayer</button></div>
+    <p v-if="loading" class="admin-card" role="status">Chargement des données Supabase…</p>
+    <template v-else>
+     <div v-if="section==='dashboard'||section==='statistiques'" class="metric-grid"><article v-for="(count,key) in metrics" :key="key" class="metric-card"><span>{{labels[key]}}</span><strong>{{count}}</strong><small>Données Supabase</small></article></div>
+     <section v-if="section==='dashboard'" class="admin-card activity-card"><h2>Activité récente</h2><p v-if="!activity.length" class="empty">Aucune opération enregistrée pour le moment.</p><ol v-else class="activity-list"><li v-for="a in activity" :key="a.id"><span>{{a.action}} <small>{{a.entity}}</small></span><time>{{new Date(a.created_at).toLocaleString('fr-FR')}}</time></li></ol><RouterLink class="admin-btn" to="/admin/enquetes">Gérer les enquêtes <ChevronRight :size="16"/></RouterLink></section>
+     <section v-else-if="section==='parametres'" class="admin-card settings-card"><h2>Domaine public des QR codes</h2><p>Utilisez l’URL stable de production. Les prochains exports reprendront automatiquement ce domaine.</p><form @submit.prevent="saveUrl"><label for="public-domain">URL publique<input id="public-domain" v-model="publicUrl" type="url" placeholder="https://votre-projet.vercel.app" required></label><button class="admin-btn primary" :disabled="busy">Enregistrer</button></form><h2>Services</h2><p>Authentification et base : Supabase. Hébergement : Vercel. Les clés privées ne sont jamais affichées.</p></section>
+     <section v-else-if="section!=='statistiques'" class="admin-card">
+      <div class="table-toolbar"><label class="admin-search"><Search :size="18"/><span class="sr-only">Rechercher dans {{current.label}}</span><input v-model="search" type="search" placeholder="Rechercher…"></label><span>{{filtered.length}} élément(s)</span><button v-if="section==='qr'" class="admin-btn" @click="action(()=>printableQrs(rows.filter(r=>r.actif)), 'Planche téléchargée. Ouvrez-la puis imprimez-la.')">Planche imprimable</button></div>
+      <p v-if="!filtered.length" class="empty">Aucun élément. {{section==='utilisateurs'?'Les comptes apparaîtront après inscription.':'Commencez par créer un contenu.'}}</p>
+      <div v-else class="table-wrap"><table><thead><tr><th>{{section==='utilisateurs'?'Utilisateur':section==='qr'?'Étape':'Contenu'}}</th><th>État / détails</th><th>Actions</th></tr></thead><tbody><tr v-for="r in filtered" :key="r.id"><td><strong>{{r.titre||r.nom||[r.first_name,r.last_name].filter(Boolean).join(' ')||r.email||r.etapes?.titre||r.code}}</strong><small v-if="r.public_id">ID public {{r.public_id}}<template v-if="r.ordre"> · Étape {{r.ordre}}</template></small><small v-if="r.email">{{r.email}}</small></td><td><span class="status-pill" :class="{published:r.statut==='publie'||r.actif}">{{r.statut==='publie'?'Publié':r.statut==='brouillon'?'Brouillon':r.role||(r.actif?'Actif':'—')}}</span><small v-if="r.droits">{{r.droits}}</small></td><td class="table-actions"><template v-if="section==='utilisateurs'"><button class="admin-btn" :disabled="busy||r.id===authUser?.id" @click="setRole(r)">Changer le rôle</button></template><template v-else-if="section==='qr'"><button class="admin-btn" @click="showQr(r)">Aperçu</button><button class="admin-btn" @click="action(()=>exportQr(r.code,'png'),'PNG téléchargé.')">PNG</button><button class="admin-btn" @click="action(()=>exportQr(r.code,'svg'),'SVG téléchargé.')">SVG</button><button class="admin-btn" @click="copyLink(r.code)">Copier le lien</button></template><template v-else><button class="admin-btn" @click="edit(r)">Modifier</button><RouterLink v-if="section==='enquetes'" class="admin-btn" :to="`/enquete/${r.public_id}?preview=1`">Prévisualiser</RouterLink><template v-if="section==='etapes'"><button class="admin-icon" :aria-label="`Monter ${r.titre}`" @click="action(()=>reorderStep(r.id,-1))"><ArrowUp :size="18"/></button><button class="admin-icon" :aria-label="`Descendre ${r.titre}`" @click="action(()=>reorderStep(r.id,1))"><ArrowDown :size="18"/></button></template></template></td></tr></tbody></table></div>
+     </section>
+     <p v-if="section==='statistiques'" class="admin-card">Ces indicateurs comptent les contenus et comptes réels. Aucun nombre de visiteurs ou de scans n’est inventé.</p>
+     <section v-if="section==='qr'&&qrPreview" class="admin-card qr-preview"><h2>Aperçu du QR</h2><div v-html="qrPreview"/><a :href="previewLink" target="_blank" rel="noopener">{{previewLink}}</a><p>Vérifiez également le scan avec un téléphone sur place.</p></section>
+    </template>
+   </main>
+  </div>
+  <div v-if="editor" class="editor-backdrop" @click.self="!busy&&close()"><section ref="dialog" class="admin-editor" role="dialog" aria-modal="true" aria-labelledby="editor-title" @keydown.esc="!busy&&close()" @keydown.tab="trap"><header><h2 id="editor-title">{{editorTitle}} · {{current.label}}</h2><button class="admin-btn" :disabled="busy" @click="close">Fermer</button></header><form @submit.prevent="save"><p v-if="error" class="admin-error" role="alert">{{error}}</p><label v-for="f in fields" :key="f.key">{{f.label}}<textarea v-if="f.kind==='textarea'" v-model="form[f.key]" :required="f.required" maxlength="10000"/><select v-else-if="f.kind==='select'" v-model="form[f.key]" :required="f.required"><option v-if="!f.required" value="">Aucun</option><option v-for="v in f.values" :key="v.id" :value="v.id">{{v.label}}</option></select><input v-else-if="f.kind==='checkbox'" v-model="form[f.key]" type="checkbox"><input v-else v-model="form[f.key]" :type="f.kind==='number'?'number':'text'" :required="f.required" :min="f.kind==='number'?0:undefined" maxlength="1000"></label><template v-if="section==='etapes'"><h3>Question et réponses</h3><label>Question<input v-model="question.libelle" required maxlength="1000"></label><label>Explication<textarea v-model="question.explication" required maxlength="10000"/></label><div v-for="(o,index) in options" :key="o.id" class="option-editor"><label>{{`Réponse ${index+1}`}}<input v-model="o.texte" :required="index<2" maxlength="1000"></label><label><input v-model="o.correcte" type="checkbox"> Correcte</label></div></template><template v-if="section==='archives'"><label>Image (JPEG, PNG ou WebP · 5 Mo maximum)<input type="file" accept="image/jpeg,image/png,image/webp" :required="!editingId" @change="selectFile"></label><p class="admin-intro">Les imports sont privés tant que leur fiche et l’étape associée ne sont pas publiées. Renseignez la source et les droits avant publication.</p></template><button class="admin-btn primary" :disabled="busy">{{busy?'Enregistrement…':'Enregistrer'}}</button></form></section></div>
+ </div>
 </template>
+
+<style src="../assets/admin.css"></style>

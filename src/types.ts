@@ -11,6 +11,7 @@ export interface Archive {
   cote: string | null
   droits: string | null
   statut: StatutPublication
+  legendValidated?: boolean
   /** Image du document (chemin relatif dans public/), si disponible. */
   src?: string
   /** Image du dos du tirage (annotations, tampons), si disponible. */
