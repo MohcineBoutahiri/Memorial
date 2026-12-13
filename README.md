@@ -21,32 +21,36 @@ Prototype visiteur de l’enquête pilote, construit avec la pile technique du d
 
 ## Lancer le projet
 
-L’API de cette branche inclut désormais l’authentification. Avant `npm run api`,
-configurer le secret serveur et lancer les migrations selon
-[le guide d’authentification](docs/authentification.md).
-L’accueil et la scène 3D restent accessibles sans compte. Pour ouvrir l’enquête,
-ses étapes, la fresque ou un QR, démarrer l’API et se connecter. Les données de
-visite utilisent toujours le JSON local par défaut ; le carnet reste sur l’appareil.
+La visite (accueil, 3D, cinq étapes, fresque et QR) est publique. La connexion
+facultative permet de synchroniser le carnet avec un compte Supabase. Le profil
+et l’administration demandent une session ; les écritures sont contrôlées par RLS.
 
-```bash
-npm install
-npm run dev          # front sur http://localhost:5173 (lit le JSON local)
-npm run api          # API Express sur http://localhost:3000
+Node.js 22.13 ou supérieur :
+
+```powershell
+npm.cmd ci
+# Copier .env.example en .env seulement si .env n’existe pas encore.
+# Renseigner VITE_SUPABASE_URL et VITE_SUPABASE_PUBLISHABLE_KEY.
+npm.cmd run dev       # http://localhost:5173
+npm.cmd run build     # TypeScript et build de production
 ```
 
-Pour que le front utilise l’API : copier `.env.example` en `.env` et décommenter `VITE_API_URL`.
-
-```bash
-npm run build        # vérification TypeScript + build de production
-npm run build:demo   # un seul fichier HTML autonome (dist-demo/index.html)
-```
+Consulter [le guide d’authentification](docs/authentification.md) pour les comptes,
+Google, la messagerie, les permissions et les tests. La base, Auth et Storage sont
+hébergés par Supabase ; le front ne dépend plus du serveur Express local. Celui-ci
+reste conservé avec ses tests pour restauration de la version historique.
 
 ## Déploiement
 
-La publication automatique est désactivée pendant l’import dans Memorial.
-Le workflow `.github/workflows/deploy.yml` ne se lance que manuellement ; son option
-`publish` vaut `false` par défaut. Aucun push ne déclenche de déploiement.
-L’hébergement sera configuré ultérieurement, sur demande explicite.
+Le projet Vercel dédié est `memorial` ; le domaine réservé est
+`https://memorial-indol.vercel.app`. La réservation ne signifie pas que le site est
+publié. Configurer les variables publiques du front et les redirections Supabase
+sur les origines réellement utilisées. Google et les e-mails doivent être testés
+avec une vraie configuration avant validation de production.
+
+Le workflow GitHub Pages reste manuel, avec `publish=false` par défaut.
+Les changements du présent lot restent locaux pour revue. Aucun push ni
+déploiement n’est effectué lors de cette finalisation de l’authentification.
 
 ## Structure
 
