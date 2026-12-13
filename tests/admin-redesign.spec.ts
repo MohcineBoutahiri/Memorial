@@ -17,6 +17,7 @@ for(const [width,height] of [[1920,1080],[1440,900],[768,1024],[390,844]]){
    await expect(page.locator('.admin-loading')).toBeHidden({timeout:30000})
    await expect(page.locator('.admin-main [role=alert]')).toHaveCount(0)
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),title+' déborde').toBe(true)
+   expect(await page.locator('.admin-main input,.admin-main select,.admin-main textarea').evaluateAll(nodes=>nodes.every(node=>{const box=node.getBoundingClientRect();return box.width===0||(box.left>=0&&box.right<=innerWidth+1)})),title+' : un champ dépasse du viewport').toBe(true)
    const accessibility=await new AxeBuilder({page}).include('.admin-shell').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze()
    expect(accessibility.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)})),title).toEqual([])
   }
