@@ -17,7 +17,7 @@ Prototype visiteur de l’enquête pilote, construit avec la pile technique du d
 | Immersion | Scène 3D plein écran en permanence ; contenus dans un panneau repliable (à droite sur ordinateur) ; tirages d’archives exposés sur des chevalets 3D autour de chaque punaise, agrandissables ; entrée cinématique par la porte du Fort |
 | Expérience 3D | **Three.js** : tout le site se joue dans une scène 3D unique du Fort au crépuscule. La caméra se déplace à chaque navigation (accueil → vue d’ensemble → étape → fresque) et tourne avec le défilement ; punaises cliquables, fil rouge qui se déroule, rebonds à chaque action. Chargé à la demande, repli 2D automatique sans WebGL, mouvements coupés si « réduire les animations » est activé. |
 | Carte | **Leaflet** en mode `CRS.Simple` : plan interne du Fort, sans GPS |
-| API | **Node.js / Express** (routes publiques `GET /api/enquetes/:id`, `/api/etapes/:id`, `/api/lieux`) |
+| Backend actuel | **Supabase** : Auth, PostgreSQL, RLS et Storage ; Express reste conserv? pour restauration |
 
 ## Lancer le projet
 

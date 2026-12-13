@@ -37,3 +37,9 @@ L’API publique confirme : e-mail actif, confirmation obligatoire, Google désa
 Le connecteur Supabase est rétabli. `editorial_operations`, `auth_permissions_hardening` et `progress_merge_fix` ont été appliquées et vérifiées. Les noms des fichiers locaux correspondent aux versions distantes. Le contrôle direct des droits a confirmé les refus anonymes, visiteurs et inter-comptes, ainsi que la révocation des opérations administrateur après déconnexion.
 
 Douze tests navigateur de connexion, session, profil, QR, carnet synchronisé, administration, menu clavier et identifiants invalides passent sur ordinateur et mobile. Les fixtures Auth sont des comptes techniques dédiés, avec mots de passe aléatoires dans `.env.test` ignoré par Git. Leur confirmation artificielle ne valide pas la réception d’un e-mail. Google reste désactivé côté fournisseur ; les essais Google et de messagerie réelle restent à effectuer après configuration.
+
+## État de livraison distante
+
+Neuf migrations sont appliquées, dont `storage_path_guard` (`20261213174047`). La création du Preview et la publication initiale ont utilisé le commit `50df21f`. L’intégration Git avait automatiquement traité ce premier push comme une production ; cet événement est documenté et n’est pas présenté comme une validation préalable. Les publications Git automatiques sont maintenant désactivées dans `vercel.json`, et l’affectation automatique des domaines est désactivée sur le projet.
+
+Le commit `1194e9a` contient la correction Storage, les tests de confidentialité et la séparation des tests Node / Playwright. Un nouveau Preview dédié a été construit depuis ce commit. Les données existantes et l’ancien brouillon TEST restent conservés ; les contenus techniques de test sont identifiés E2E et retirés de la publication.

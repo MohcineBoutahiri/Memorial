@@ -91,3 +91,15 @@ node --env-file=.env --env-file=.env.test --test tests/security.test.mjs
 Les comptes doivent être des fixtures dédiées et confirmées. Les tests administrateur créent un contenu synthétique puis le remettent en brouillon. Les tests n’envoient aucun vrai e-mail et ne simulent pas une réussite Google. Les traces navigateur contiennent des données de test : elles sont ignorées par Git. `npm test` conserve les tests du backend historique ; leur succès ne valide pas Supabase.
 
 Les migrations additives sont dans `supabase/migrations`. Ne pas réappliquer les migrations déjà enregistrées sur le projet existant. Les anciennes tables sont préservées, leur accès API public est retiré. La fonction de changement de rôle utilise volontairement des privilèges élevés, un `search_path` vide et une vérification serveur d’administrateur ; elle est interdite au rôle anonyme. La protection Supabase contre les mots de passe compromis reste à activer dans le tableau de bord.
+
+## Livraison distante — mise à jour
+
+Le site public est disponible sur `https://memorial-indol.vercel.app`, avec connexion `/#/connexion`, profil `/#/profil` et administration protégée `/#/admin`. Le rapport de livraison fait foi pour le commit déployé et les résultats des campagnes distantes.
+
+La boîte Gmail connectée a réellement reçu les messages Supabase « Confirm your email address » et « Reset your password ». Le compte a été confirmé par son vrai lien ; connexion, profil automatique, retour QR, actualisation de session et déconnexion ont ensuite réussi en production. La nouvelle demande de récupération après correction du callback a été refusée par la limite 429 du service d’envoi intégré. La modification effective du mot de passe via ce flux reste à tester après configuration SMTP ou renouvellement du quota. Un vrai lien de récupération déjà utilisé est refusé avec un message lisible.
+
+Le vrai essai a permis de corriger un défaut : Vue Router était créé avant la reconstruction du fragment PKCE. Il est maintenant importé après `initializeAuth()`. Les erreurs et annulations sont testées sans simuler une connexion Google réussie.
+
+Les modèles français dans `supabase/templates` sont prêts à appliquer, mais n’ont pas remplacé les modèles distants faute d’accès de configuration Auth. Google reste désactivé. Les manipulations nécessaires figurent dans `docs/CONFIGURATION_AUTH_A_TERMINER.md`.
+
+La policy restrictive Storage historique a été remplacée atomiquement par `memorial_medias_path_guard`, limité aux chemins `memorial/` du bucket Memorial. Les autres policies exigent toujours un administrateur avec session pour écrire et un contenu publié pour lire. Import, lecture privée refusée, publication et retrait ont été vérifiés avec une image QR synthétique. Un lien signé déjà émis peut rester utilisable pendant sa durée de validité (60 secondes).
