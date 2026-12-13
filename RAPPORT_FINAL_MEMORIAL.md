@@ -2,7 +2,19 @@
 
 État du 13 décembre 2026. Branche : `ameliorations/auth-front`. Dépôt : https://github.com/MohcineBoutahiri/Memorial.
 
-La visite publique est déployée et fonctionne sans compte Vercel ni compte Memorial. La connexion e-mail avec compte confirmé, le profil, les permissions administrateur et le carnet synchronisé ont été vérifiés. La récupération réelle a réussi depuis le front local, puis le compte récupéré s’est connecté en production. **Google réel, la récupération entièrement initiée en production et l’installation distante des modèles français restent à terminer.** Le projet n’est donc pas déclaré intégralement validé sur ces points.
+La visite publique est déployée et fonctionne sans compte Vercel ni compte Memorial. **Google réel et la récupération complète du mot de passe sont maintenant vérifiés en production.** La connexion e-mail, les profils, les permissions et le carnet synchronisé sont conservés. Les cinq modèles français restent locaux : Supabase refuse leur installation sur l’offre gratuite avec le fournisseur d’envoi intégré. Aucune souscription ni modification SMTP n’a été effectuée.
+
+## État actuel après connexion du compte Supabase autorisé
+
+- La CLI est authentifiée avec le compte ayant accès à Memorial. Google, son Client ID, son secret et son callback ont été soumis au seul projet `tknqwqrweynpzmifgyzd`. Les champs lisibles déclarés concordent avec la configuration distante. Supabase masque le secret : son fonctionnement est prouvé par la connexion Google réelle, sans le relire ni l’exposer.
+- Site URL : `https://memorial-indol.vercel.app`. Redirections : production `/**`, `localhost:5173/**`, `localhost:5176/**`, `127.0.0.1:5176/**`, et le Preview exact déclaré dans le fichier privé. Aucun wildcard de domaine Vercel.
+- **Google en production** : l’utilisateur a effectué la sélection du compte et le consentement, puis confirmé la réussite. L’inspection du navigateur confirme ensuite le profil après navigation complète, la session conservée, le QR 101 accessible et l’administration refusée. SQL confirme une identité Google et un profil visiteur, aucun administrateur Google. Google n’a transmis que le nom d’affichage : le formulaire existant permet de compléter prénom/nom séparément.
+- **Récupération en production** : demande HTTP 200, vrai message reçu le 13 décembre à 19:25:07 UTC, lien ouvert dans le même navigateur, nouveau mot de passe enregistré, ancien refusé, reconnexion/profil/actualisation/déconnexion et refus du lien réutilisé réussis. Seul le compte visiteur de messagerie dédié a été modifié. L’expiration naturelle d’un lien neuf n’a pas été attendue.
+- **Modèles et SMTP** : l’application complète a reçu HTTP 400 `entitlement_required` sur `auth.email_templates`. Le script possède désormais une exclusion explicite `--without-email-templates`. Google et les URL ont ainsi été appliqués indépendamment. Les cinq modèles ne sont pas déclarés installés ; l’envoi intégré et ses quotas sont conservés. Un SMTP personnalisé autorisé ou une offre compatible sera nécessaire pour installer les modèles.
+- Le contrôle final du script filtre les seuls champs explicitement déclarés : les propriétés `remote_only` absentes de notre configuration partielle restent intactes. Il refuse toute sortie non reconnue ou divergence déclarée. Les 9 tests du script passent, y compris les refus et l’exclusion des modèles.
+- Nouvelle suite locale après activation Google : 48 succès Playwright, 14 ignorés, zéro échec. Avec les 9 tests du script, les 7 tests du serveur historique et les 3 tests Node permissions/Storage/modèles : **67 succès, 14 ignorés**. Les deux simulations PKCE sont incluses et distinguées du vrai consentement humain. Build et scan des secrets réussis ; aucun code du parcours visiteur n’a été changé.
+
+Les sections datées ci-dessous conservent le journal des étapes précédentes ; leurs anciens blocages de connexion CLI et d’activation Google sont levés par les preuves ci-dessus.
 
 ## Adresses publiques
 
@@ -73,7 +85,7 @@ Le premier essai de récupération a révélé que Vue Router lisait le fragment
 
 La première nouvelle demande de récupération avait été refusée par le service d’envoi intégré avec 429. Un nouvel essai a ensuite abouti : voir la preuve ci-dessous. Aucun SMTP personnalisé n’était actif lors de l’inspection.
 
-Google reste désactivé dans les paramètres publics Supabase. L’accès disponible ne permet pas d’inspecter ou de modifier le client Google Cloud. Aucun consentement Google réel n’a été effectué. Les secrets OAuth existants n’ont été ni remplacés ni divulgués.
+Avant la dernière configuration, Google était désactivé dans les paramètres publics Supabase et aucun consentement réel n’avait été effectué. Cet état historique est désormais remplacé par la preuve Google ci-dessus. La console Google Cloud reste inaccessible via le connecteur navigateur ; les origines Cloud n’ont pas été inspectées directement. Le callback et le client attendus sont vérifiés dans la vraie redirection vers Google, puis par le consentement réussi.
 
 Les cinq modèles français sont préparés dans `supabase/templates/` : confirmation, récupération, invitation, changement d’adresse et lien magique. Ils utilisent `{{ .ConfirmationURL }}` et ne sont **pas encore installés dans Supabase**. Les trois derniers modèles n’activent pas de nouvelles fonctionnalités dans l’interface. Le MCP disponible expose la base de données ; l’accès de gestion Auth nécessaire à leur installation n’est pas disponible.
 
@@ -98,6 +110,96 @@ Pour débloquer la gestion Auth : exécuter `npx supabase login` dans un termina
 Pour Google : ouvrir https://console.cloud.google.com/auth/clients, sélectionner le client Web Memorial, ajouter l’origine `https://memorial-indol.vercel.app` et le callback `https://tknqwqrweynpzmifgyzd.supabase.co/auth/v1/callback`. Vérifier l’audience et les utilisateurs de test de l’écran de consentement. Dans https://supabase.com/dashboard/project/tknqwqrweynpzmifgyzd/auth/providers, activer Google avec les identifiants du même client sans les copier dans Git ou la conversation. Reprendre ensuite un vrai test depuis la production, y compris le retour QR, le profil visiteur, la session et la déconnexion.
 
 ## Migrations et sécurité
+
+### Reprise après saisie des identifiants Google
+
+**Mise à jour à 19:02 UTC :** la connexion humaine CLI a réussi. Le compte ainsi
+authentifié ne voit cependant aucun projet (`projects list` renvoie une liste vide).
+Le refus explicite `ConfigDiffReadStatusError` indique qu’il n’a pas la permission
+de lire la configuration de `tknqwqrweynpzmifgyzd`. Ce blocage est un défaut de droits
+sur le projet, pas une absence de saisie du code de connexion. Il faut connecter
+le compte propriétaire/membre autorisé de Memorial, ou lui attribuer les droits
+nécessaires dans son organisation. Aucun jeton ni code de vérification n’est consigné
+ici. Le contrôle a été répété après connexion ; aucun push de configuration distante
+n’a été tenté à la suite du refus.
+
+Contrôle du 13 décembre 2026 vers 18:59 UTC : les identifiants sont renseignés dans
+`.env`, tandis que les champs correspondants de `.env.local` restent vides. Aucun
+identifiant n’a été modifié. Le script accepte désormais les valeurs renseignées
+de `.env` lorsque ces seuls emplacements Google sont vides dans `.env.local` ;
+le test de priorité couvre ce cas. Le format du Client ID est accepté, le secret
+est non vide, et les origines/callback correspondent au seul projet Memorial.
+
+Le dry-run réussit. La vérification de gestion distante refuse encore l’accès ;
+`--apply` n’a donc pas été exécuté. La procédure de connexion officielle a été
+lancée avec `supabase@3.6.0 login --output-format text --agent no` et ouverte dans
+le navigateur ; l’autorisation humaine reste nécessaire. Aucun réglage Auth
+distant, modèle ou identifiant Google n’est déclaré installé pour cette reprise.
+Le SMTP personnalisé est toujours désactivé lors de la lecture du tableau de bord.
+
+Suites relancées : 48 succès Playwright locaux, 14 ignorés (12 scénarios manuels
+préexistants et 2 vérifications réservées aux déploiements distants), zéro échec ;
+7 tests du script, 7 tests du serveur historique et 3 tests Node
+(permissions, Storage, modèles) réussis. Total : **65 succès et 14 ignorés**.
+Les deux simulations du départ Google sont incluses dans les 48 succès et ne
+prouvent pas un consentement réel. Les cinq QR conservent leurs URL et leurs règles
+de progression. TypeScript/build réussis ; scan des valeurs privées des quatre
+fichiers d’environnement contre les fichiers publiables et `dist` sans correspondance.
+Les fichiers privés sont ignorés et seul `.env.example` est suivi.
+
+Le push et le déploiement final de cette mission attendent la configuration distante
+et les tests Google réels. La production reste `dpl_CRNKBZUgbkDvoQuWVZedpfiTdxYq`
+(`79632c3`) ; la branche distante reste `e9c347a`. Les changements de préparation
+et cette correction de lecture restent locaux pendant l’autorisation humaine.
+
+### Préparation locale Google OAuth depuis `e9c347a`
+
+Fichier privé à renseigner : `D:\paris8\Pr.khldoun\j-memorial\traces-de-la-memoire\.env.local`.
+`GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET` y sont laissés vides ; origines, callback
+et Preview effectivement utilisé sont renseignés. Les variables historiques de
+`.env`, notamment Supabase, sont conservées. Git ignore les deux fichiers privés ;
+seul `.env.example` est suivi. Aucun identifiant n’est ajouté à Vue ou Vercel.
+
+Le nouveau script `scripts/configure-supabase-auth.mjs` propose `--dry-run`,
+`--check` et `--apply` via `npm run auth:configure`. Il génère une configuration
+Auth temporaire avec références `env(...)`, cible uniquement Memorial et utilise
+la CLI officielle épinglée à 3.6.0. Les sorties CLI brutes sont supprimées, y compris
+les diff pouvant contenir les secrets. SMTP, quotas, données, autres fournisseurs,
+Storage, rôles et Vercel ne sont pas déclarés dans les propriétés à modifier.
+Les origines Google Cloud et le consentement restent une configuration manuelle.
+Le Client ID public est nécessairement transmis par Supabase à Google lors de
+l’autorisation ; seul le secret doit rester entièrement hors du navigateur.
+
+Vérifications de ce lot :
+
+- 7 tests du script réussis : simulation sans réseau, absence de secrets dans les
+  journaux/configurations, refus des autres projets et Preview trop larges, absence
+  de push après refus, vérification post-application et nettoyage temporaire.
+- Format généré accepté par la vraie CLI 3.6.0 en validation locale, avec identifiants
+  fictifs uniquement et sans requête distante de configuration.
+- Dry-run local réussi ; `--check` avec champs privés vides s’arrête avant tout
+  appel distant, comme prévu. **Aucun réglage distant n’a été appliqué dans ce lot.**
+- 32 tests Playwright réussis sur le domaine de production existant : connexion
+  e-mail, profil/session, droits administrateur/visiteur, retour QR, callbacks
+  invalides/annulés, clavier, cinq QR et leurs téléchargements/décodages, mobile.
+- 2 tests supplémentaires du départ Google réussis (ordinateur/mobile), avec réseau
+  explicitement simulé : bouton activé par fixture, challenge PKCE S256, destination
+  QR conservée et absence de Client ID/Secret dans la requête initiale vers Supabase.
+  Ils ne constituent pas une connexion Google réelle.
+- 2 tests Node réels de permissions/Storage et 1 test des cinq modèles réussis.
+- Build TypeScript/Vite réussi, seul avertissement de taille Three.js déjà connu.
+  Scan des valeurs privées des fichiers locaux contre les fichiers publiables et
+  le build : aucune correspondance. Aucun import des variables Google dans `src`,
+  `vite.config.ts` ou `vercel.json`.
+
+Les tests du script emploient un exécuteur simulé pour les refus/push ; ils prouvent
+le contrôle du script, pas l’application distante. L’accès CLI précédemment refusé
+n’est pas présenté comme rétabli. Aucun consentement Google réel n’a été effectué.
+Le front, PKCE, Router Hash, profils et règles de progression n’ont pas été modifiés.
+Aucun push ni nouveau déploiement n’est effectué pour cette préparation locale.
+
+Les commandes exactes et les paramètres Google Cloud/Supabase sont dans
+[le guide de configuration Google](docs/configuration-google.md).
 
 Neuf migrations appliquées :
 
@@ -133,10 +235,9 @@ L’utilisateur a confirmé l’autorisation de diffusion publique des tirages d
 
 Manipulations précises : `docs/CONFIGURATION_AUTH_A_TERMINER.md`.
 
-1. Authentifier la CLI avec `npx supabase login` dans votre terminal, sans transmettre le jeton dans le chat, ou appliquer les réglages dans le tableau de bord.
-2. Définir le Site URL de production et autoriser ses callbacks, les origines locales et l’origine exacte du Preview. Lors de l’inspection, le Site URL était encore `http://localhost:3000` et la liste de redirections était vide.
-3. Configurer le client Google Web existant, le fournisseur Supabase et l’URI `https://tknqwqrweynpzmifgyzd.supabase.co/auth/v1/callback`, puis tester un vrai consentement et son annulation.
-4. Configurer le SMTP, appliquer les modèles français et reprendre la récupération réelle de bout en bout. Le service intégré ne suffit pas à valider les inscriptions de tous les visiteurs.
+1. Terminer le contrôle Google local demandé dans le navigateur habituel : connexion depuis `localhost:5176`, QR 101, actualisation, déconnexion et reconnexion. La preuve Google de production est acquise séparément.
+2. Faire contrôler par le propriétaire les deux origines JavaScript Cloud documentées ; aucun contournement de la protection du connecteur Google Cloud n’a été effectué.
+3. Si l’installation des modèles est requise, fournir un SMTP personnalisé autorisé ou choisir une offre compatible. Aucune offre payante ni aucun SMTP n’a été créé. La récupération réelle en production a déjà réussi avec l’envoi intégré.
 5. Activer la protection contre les mots de passe compromis si l’offre du projet le permet.
 6. Créer/confirmer le compte humain administrateur et attribuer son rôle après vérification de l’identité. Ne pas utiliser les comptes techniques comme comptes humains.
 7. Scanner la planche sur un vrai Android et un vrai iPhone et remplir la fiche de preuve.

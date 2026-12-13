@@ -40,11 +40,35 @@ Google, la messagerie, les permissions et les tests. La base, Auth et Storage so
 hébergés par Supabase ; le front ne dépend plus du serveur Express local. Celui-ci
 reste conservé avec ses tests pour restauration de la version historique.
 
+### Préparer et appliquer Google OAuth
+
+Renseigner `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET` dans le fichier privé
+`.env.local`, jamais dans Vue ou Vercel. Les variables Supabase de `.env` sont
+conservées. Les origines et le callback sont centralisés dans ce même fichier.
+
+```powershell
+npx.cmd --yes supabase@3.6.0 login
+npm.cmd run auth:configure -- --dry-run
+npm.cmd run auth:configure -- --check
+npm.cmd run auth:configure -- --apply
+```
+
+Le dry-run fonctionne sans accès distant et masque les identifiants. L’application
+demande un compte CLI autorisé sur Memorial. Elle déclare uniquement Google, les
+URL Auth et les cinq modèles français ; elle ne configure pas le SMTP ni Vercel.
+Les origines et le consentement Google Cloud doivent être configurés manuellement.
+Voir [les paramètres exacts, la sécurité et les tests](docs/configuration-google.md).
+
+Avec l’offre gratuite et l’envoi Supabase intégré actuels, ajouter
+`--without-email-templates` à chacune de ces trois commandes de configuration :
+Google et les URL peuvent être appliqués, mais l’installation des modèles nécessite
+un SMTP personnalisé ou une offre compatible. Le script ne souscrit aucune offre.
+
 ## Déploiement
 
 Le projet Vercel dédié est `memorial` ; le domaine réservé est
-`https://memorial-indol.vercel.app`. La réservation ne signifie pas que le site est
-publié. Configurer les variables publiques du front et les redirections Supabase
+`https://memorial-indol.vercel.app`. Le site est publié ; consulter
+`RAPPORT_FINAL_MEMORIAL.md` pour les déploiements et les preuves. Configurer les variables publiques du front et les redirections Supabase
 sur les origines réellement utilisées. Google et les e-mails doivent être testés
 avec une vraie configuration avant validation de production.
 
