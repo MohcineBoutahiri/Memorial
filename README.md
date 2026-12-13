@@ -130,6 +130,26 @@ une autorisation de diffusion. Les emplacements « pièce » de l’enquête son
 ## Prochaines étapes
 
 - Remplacer le plan schématique par le plan autorisé du Fort et positionner les points validés.
-- Brancher PostgreSQL derrière l’API.
-- Back-office éditeur / validateur (codé ou CMS headless, à décider).
+- L’administration utilise déjà Supabase/PostgreSQL ; l’API Express reste un chemin historique distinct.
+- Étudier ultérieurement des rôles éditoriaux plus fins que les rôles actuels administrateur et visiteur.
 - Internationalisation (vue-i18n) si l’extension européenne est retenue.
+
+## Administration refondue
+
+La branche `refonte/administration` prépare une Preview indépendante de la production.
+Le [rapport de refonte](RAPPORT_REFONTE_ADMIN.md) décrit les rubriques disponibles,
+les permissions, le design system, les captures et les vérifications réellement effectuées.
+L’accès à `/#/admin` nécessite un compte administrateur autorisé côté Supabase.
+
+Vérifications locales, avec les comptes de test dans les fichiers privés ignorés :
+
+```powershell
+npm.cmd run build
+node --env-file=.env --env-file=.env.test --test tests/security.test.mjs tests/admin-directory.test.mjs
+node --env-file=.env --env-file=.env.test node_modules/@playwright/test/cli.js test
+node scripts/check-admin-release.mjs
+```
+
+Les tests éditoriaux créent des contenus techniques identifiables, conservés en brouillon.
+Ne pas lancer les tests de sécurité en parallèle des tests navigateur utilisant les mêmes comptes.
+La configuration Google OAuth, SMTP et les destinations des QR existants sont conservées.
