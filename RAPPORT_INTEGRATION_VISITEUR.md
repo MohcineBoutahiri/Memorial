@@ -1,5 +1,15 @@
 # Intégration de l’interface visiteur — phase 1.3
 
+## Phase 1.4 — QR codes côté visiteur
+
+La nouvelle [Preview QR](https://memorial-14pqgtrel-mohcineboutahiris-projects.vercel.app/#/) est `READY` sur Vercel (`dpl_Boiv6i4mJ3V5MN4yHwFbFNfRfruN`, commit fonctionnel `23456be`, cible Preview). La production reste sur `https://memorial-indol.vercel.app` et n’a pas été modifiée.
+
+`fetchEnquete` lit maintenant le code actif depuis la relation `qr_codes` de chaque étape publiée. Le visiteur voit ce QR dans le panneau d’informations, y compris si le dossier reste verrouillé. La modale l’agrandit et affiche son URL ; le carnet superposé possède un sixième onglet « QR codes ». Les actions « Ouvrir l’étape » demeurent désactivées tant que la progression ne l’autorise pas. La route `/#/e/:qr` retrouve l’enquête associée au code, sans assimiler le code à l’identifiant public de l’étape. Les cinq lignes pilotes Supabase associent actuellement 101–105 aux cinq étapes publiées de l’enquête 1. Les autres QR de données brouillon ne sont pas proposés au public.
+
+Les QR définitifs continuent d’encoder `https://memorial-indol.vercel.app/#/e/101` à `/105`. Sur une Preview Vercel, l’onglet du carnet propose le mode explicite « QR temporaires vers cette Preview » ; l’image générée encode alors l’origine Preview exacte et `?qrPreview=1`. Les fichiers imprimables de `public/qr-codes/` ne changent pas. [Démonstration directe du QR Preview 101](https://memorial-14pqgtrel-mohcineboutahiris-projects.vercel.app/#/e/101?qrPreview=1) : sans session, connexion puis retour à l’étape 1.
+
+Vérifications effectuées : décodage automatisé des cinq images affichées dans les panneaux et modales vers les URL stables ; cinq exports historiques décodés et téléchargés ; 2 tests de nouvelle interface locale réussis, 3 sur la Preview réelle réussis ; ouverture du QR Preview décodé dans un navigateur sans session puis connexion et retour à l’étape 1 ; 8 tests d’intégration visiteur réussis ; 7 tests API réussis ; test RLS de refus des accès administrateur réussi ; TypeScript, build et contrôle des secrets réussis. Une capture du [panneau mobile](docs/visiteur/captures/phase14-panneau-qr-mobile.png), du [carnet mobile avec étapes verrouillées](docs/visiteur/captures/phase14-carnet-qr-mobile.png) et du [carnet ordinateur](docs/visiteur/captures/phase14-carnet-qr-ordinateur.png) accompagne la revue. Le compte de test était initialement à 0/5 lors des captures, puis la suite l’a fait progresser jusqu’à la fresque ; aucun compte personnel n’a été réinitialisé. Le scan physique par téléphone et un second compte de test distinct déjà terminé restent à vérifier manuellement. Google et SMTP réels n’ont pas été rejoués dans cette phase.
+
 ## État livré
 
 Branche : `maquette/parcours-visiteur`. Point de restauration de la maquette : `905ca32`. Intégration fonctionnelle : `9fee8b1`. Base administrative conservée : `f1db4bd` sur `refonte/administration`, sans fusion supplémentaire. En local : `http://localhost:5176/#/`. La production `https://memorial-indol.vercel.app` n’est pas modifiée.

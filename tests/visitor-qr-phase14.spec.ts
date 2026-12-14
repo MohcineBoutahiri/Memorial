@@ -61,3 +61,26 @@ test('Panneau et carnet QR sur smartphone', async ({ page }) => {
   await page.screenshot({ path: 'docs/visiteur/captures/phase14-carnet-qr-mobile.png' })
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false)
 })
+
+test('QR temporaire Preview pointe vers cette Preview et conserve le retour apres connexion', async ({ page }) => {
+  test.skip(!email || !password || !process.env.BASE_URL?.includes('.vercel.app'), 'URL Preview et compte de test requis')
+  await login(page, '/e/101?qrPreview=1')
+  const image = page.locator('.vm-exp-panel .vm-exp-qr img')
+  await expect(image).toBeVisible()
+  const destination = `${new URL(process.env.BASE_URL!).origin}/#/e/101?qrPreview=1`
+  expect(decoded((await image.getAttribute('src'))!)).toBe(destination)
+  await page.locator('summary[aria-label="Menu du profil"]').click()
+  await page.getByRole('button', { name: 'Carnet', exact: true }).click()
+  await page.getByRole('button', { name: 'QR codes' }).click()
+  await expect(page.getByLabel('Mode de test : QR temporaires vers cette Preview')).toBeChecked()
+  const fresh = await page.context().browser()!.newContext()
+  try {
+    const scan = await fresh.newPage()
+    await scan.goto(destination)
+    await expect(scan).toHaveURL(/#\/connexion\?redirect=/)
+    await scan.getByLabel('Adresse e-mail', { exact: true }).fill(email!)
+    await scan.getByLabel('Mot de passe', { exact: true }).fill(password!)
+    await scan.getByRole('button', { name: 'Se connecter', exact: true }).click()
+    await expect(scan.getByRole('complementary', { name: 'Dossier de l’étape 1' })).toBeVisible()
+  } finally { await fresh.close() }
+})
