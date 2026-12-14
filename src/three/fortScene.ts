@@ -19,6 +19,7 @@ export type View =
 export interface FrameDoc { id: number; url: string; verso?: string; titre: string }
 export interface FrameSet { ordre: number; x: number; y: number; docs: FrameDoc[] }
 export interface SceneOptions {
+  palette?: 'visitor'
   onSelect?: (ordre: number) => void
   onPhoto?: (id: number) => void
   onInspectEnd?: () => void
@@ -54,6 +55,7 @@ export class FortScene {
   private atmo: Atmosphere
   private pinGroup = new THREE.Group()
   private threadMesh: THREE.Mesh | null = null
+  private fresco = new THREE.Group()
   private threadProgress = 1
   private lastThread = 0
   private pulse: THREE.Mesh
@@ -65,6 +67,7 @@ export class FortScene {
   private clock = new THREE.Clock()
   private raf = 0
   private visible = true
+  private paused = false
   private ro: ResizeObserver
   private io: IntersectionObserver
   private loader = new THREE.TextureLoader()
@@ -131,6 +134,7 @@ export class FortScene {
     const light = (navigator.hardwareConcurrency ?? 8) <= 4 || !!opts.reducedMotion
     this.composer = createComposer(this.renderer, this.scene, this.camera, light)
     this.scene.add(this.pinGroup)
+    this.scene.add(this.fresco)
 
     this.pulse = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.62, 48), new THREE.MeshBasicMaterial({ color: C.red, transparent: true, opacity: 0.8, side: THREE.DoubleSide }))
     this.pulse.rotation.x = -Math.PI / 2; this.pulse.visible = false
@@ -175,10 +179,12 @@ export class FortScene {
     const pts: THREE.Vector3[] = []
     for (const pin of pins) {
       const g = new THREE.Group()
-      const color = pin.state === 'done' ? C.plum : pin.state === 'current' ? C.red : C.locked
+      const color = this.opts.palette === 'visitor'
+        ? pin.state === 'done' ? '#5b8a72' : pin.state === 'current' ? '#d9a441' : '#8b958c'
+        : pin.state === 'done' ? C.plum : pin.state === 'current' ? C.red : C.locked
       const needle = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.6, 6), new THREE.MeshStandardMaterial({ color: '#9a9a9a', metalness: 0.6, roughness: 0.3 }))
       needle.position.y = 0.8; needle.castShadow = true
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 24, 16), new THREE.MeshStandardMaterial({ color, roughness: 0.35, emissive: pin.state === 'current' ? '#7a0d14' : '#000000' }))
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 24, 16), new THREE.MeshStandardMaterial({ color, roughness: 0.35, emissive: pin.state === 'current' ? this.opts.palette === 'visitor' ? '#4c3412' : '#7a0d14' : '#000000' }))
       head.position.y = 1.7; head.castShadow = true
       const label = numberSprite(pin.ordre); label.position.y = 2.35
       g.add(needle, head, label); g.position.copy(toV(pin.x, pin.y))
@@ -198,10 +204,28 @@ export class FortScene {
       this.scene.add(this.threadMesh)
       this.threadProgress = this.opts.reducedMotion || pts.length <= this.lastThread ? 1 : Math.max(0, (this.lastThread - 1) / (pts.length - 1))
     }
+    if (this.threadMesh) this.threadMesh.visible = this.view.kind !== 'sky'
     this.lastThread = pts.length
     const cur = pins.find((p) => p.ordre === current)
     this.pulseOn = !!cur
     if (cur) this.pulse.position.copy(toV(cur.x, cur.y, 0.04))
+  }
+
+  /** Tirages exposés dans la vue finale ; les liens narratifs du plan y sont masqués. */
+  setFrescoDocs(docs: FrameDoc[]) {
+    this.fresco.clear()
+    const board = new THREE.Mesh(new THREE.BoxGeometry(11, 0.13, 8), new THREE.MeshStandardMaterial({ color: '#263d2d', roughness: 0.9 }))
+    board.position.set(0, 5.2, 0); this.fresco.add(board)
+    docs.slice(0, 5).forEach((doc, index) => {
+      const x = (index % 3 - 1) * 3.55
+      const z = index < 3 ? -1.7 : 1.8
+      const border = new THREE.Mesh(new THREE.PlaneGeometry(3.12, 2.85), new THREE.MeshBasicMaterial({ color: '#f4efe6', side: THREE.DoubleSide }))
+      border.rotation.x = -Math.PI / 2; border.position.set(x, 5.31, z); this.fresco.add(border)
+      const photo = new THREE.Mesh(new THREE.PlaneGeometry(2.84, 2.33), new THREE.MeshBasicMaterial({ color: '#d8d1c1', side: THREE.DoubleSide }))
+      photo.rotation.x = -Math.PI / 2; photo.position.set(x, 5.32, z - 0.13); this.fresco.add(photo)
+      this.loader.load(doc.url, texture => { texture.colorSpace = THREE.SRGBColorSpace; (photo.material as THREE.MeshBasicMaterial).map = texture; photo.material.needsUpdate = true })
+    })
+    this.fresco.visible = this.view.kind === 'sky'
   }
 
   // ---------- exposition : tirages suspendus au fil rouge ----------
@@ -295,6 +319,9 @@ export class FortScene {
   setView(v: View) {
     const prev = this.view
     this.view = v
+    this.pinGroup.visible = v.kind !== 'sky'
+    this.fresco.visible = v.kind === 'sky'
+    if (this.threadMesh) this.threadMesh.visible = v.kind !== 'sky'
     this.userOverride = false
     this.arrived = false
     this.controls.autoRotate = false
@@ -355,6 +382,8 @@ export class FortScene {
   }
 
   setScroll(f: number) { this.scrollAz = this.opts.reducedMotion ? 0 : f * 0.7 }
+  /** Une fenêtre est ouverte : la caméra et les tirages gardent leur position. */
+  setPaused(paused: boolean) { this.paused = paused; this.controls.enabled = !paused && this.mode === 'orbit'; this.dragging = false }
   /** Le panneau de contenu déplié : on recadre la scène plus haut. */
   setPanel(open: boolean) { this.panelShift = open ? 0.14 : 0 }
   ping(ordre: number) { if (!this.opts.reducedMotion) this.pingT.set(ordre, this.clock.elapsedTime) }
@@ -394,11 +423,13 @@ export class FortScene {
   }
 
   private onDown = (e: PointerEvent) => {
+    if (this.paused) return
     this.down = { x: e.clientX, y: e.clientY, lastX: e.clientX, lastY: e.clientY }
     this.dragging = this.mode === 'station' || !!this.inspecting
   }
 
   private onMove = (e: PointerEvent) => {
+    if (this.paused) return
     if (this.dragging) {
       const dx = e.clientX - this.down.lastX, dy = e.clientY - this.down.lastY
       this.down.lastX = e.clientX; this.down.lastY = e.clientY
@@ -419,6 +450,7 @@ export class FortScene {
   }
 
   private onUp = (e: PointerEvent) => {
+    if (this.paused) return
     this.dragging = false
     if (Math.hypot(e.clientX - this.down.x, e.clientY - this.down.y) > 6) return // c'était un glissé
     if (this.inspecting) {
@@ -571,7 +603,7 @@ export class FortScene {
       const idx = this.threadMesh.geometry.index!
       this.threadMesh.geometry.setDrawRange(0, Math.floor((idx.count * this.threadProgress) / 6) * 6)
     }
-    const wantLabels = this.view.kind === 'overview' || this.view.kind === 'sky' ? 1 : 0
+    const wantLabels = this.view.kind === 'overview' ? 1 : 0
     for (const l of this.labels) { const m = l.material as THREE.SpriteMaterial; m.opacity += (wantLabels - m.opacity) * Math.min(1, dt * 4) }
 
     this.atmo.update(dt, t, this.camera, reduced)

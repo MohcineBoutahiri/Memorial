@@ -34,7 +34,7 @@ function onScroll() {
 </script>
 
 <template>
-  <RouterView v-if="route.meta.adminLayout" />
+  <RouterView v-if="route.meta.adminLayout || route.meta.visitorMockup" />
   <AuthLayout v-else-if="route.meta.authLayout"><RouterView /></AuthLayout>
   <template v-else>
   <Stage3D />
