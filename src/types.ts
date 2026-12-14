@@ -47,6 +47,7 @@ export interface Photo {
 
 export interface Etape {
   id: number
+  qrCode?: string
   ordre: number
   titre: string
   consigne: string

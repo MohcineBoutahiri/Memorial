@@ -49,7 +49,7 @@ test('Les cinq QR réels ouvrent les cinq étapes et la fresque',async({page})=>
   await page.goto('/#/e/'+code)
   const dossier=page.getByRole('complementary',{name:`Dossier de l’étape ${order}`})
   await expect(dossier).toBeVisible()
-  await expect(dossier).toContainText('QR '+code)
+  await expect(dossier.locator('.vm-exp-qr img')).toBeVisible()
   const arrival=dossier.getByRole('button',{name:'Je suis arrivé·e au point'})
   if(await arrival.isVisible())await arrival.click()
   await dossier.getByRole('button',{name:'Examiner'}).first().click()

@@ -398,6 +398,19 @@
 .vm-experience .vm-exp-qr { display: flex; align-items: center; gap: 16px; border-bottom: 1px solid var(--vm-border); padding: 15px 0; font-size: 12px; font-weight: 650; }
 .vm-experience .vm-exp-qr img { width: 78px; height: 78px; }
 .vm-experience .vm-exp-qr a { text-decoration: underline; }
+.vm-experience .vm-exp-qr { align-items: flex-start; background: #fff; padding: 14px; border: 1px solid var(--vm-border); border-radius: 12px; margin: 14px 0; }
+.vm-experience .vm-exp-qr img { width: 156px; height: 156px; flex: none; background: #fff; }
+.vm-experience .vm-exp-qr small,.vm-experience .vm-exp-qr-list small { display: block; margin-top: 6px; }
+.vm-experience .vm-exp-qr-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.vm-experience .vm-exp-qr-actions button,.vm-experience .vm-exp-qr-list button { min-height: 44px; padding: 7px 10px; border: 1px solid var(--vm-green); border-radius: 6px; background: #fff; color: var(--vm-green); font-weight: 650; cursor: pointer; }
+.vm-experience .vm-exp-qr-actions button:disabled,.vm-experience .vm-exp-qr-list button:disabled { opacity: .5; cursor: not-allowed; }
+.vm-experience .vm-exp-qr-large { display: block; width: min(320px,100%); aspect-ratio: 1; margin: 18px auto; background: #fff; }
+.vm-experience .vm-exp-qr-link { display: block; overflow-wrap: anywhere; color: var(--vm-green); }
+.vm-experience .vm-exp-qr-list li { flex-wrap: wrap; gap: 12px; }
+.vm-experience .vm-exp-qr-list img { width: 112px; height: 112px; background: #fff; }
+.vm-experience .vm-exp-qr-list span { min-width: 150px; flex: 1; }
+.vm-experience .vm-exp-qr-preview { display: flex; align-items: center; gap: 10px; margin: 12px 0; font-weight: 650; }
+@media(max-width:600px) { .vm-experience .vm-exp-qr { flex-wrap: wrap; } }
 .vm-experience .vm-exp-docs { display: grid; gap: 12px; }
 .vm-experience .vm-exp-docs article { display: grid; grid-template-columns: 90px 1fr; gap: 12px; padding: 8px; background: var(--vm-white); border: 1px solid var(--vm-border); border-radius: 9px; font-size: 12px; }
 .vm-experience .vm-exp-docs article > img,.vm-experience .vm-exp-docs article > .vm-scan { width: 90px; height: 95px; object-fit: cover; }
