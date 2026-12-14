@@ -4,7 +4,7 @@
 
 Branche : `maquette/parcours-visiteur`. Point de restauration de la maquette : `905ca32`. Intégration fonctionnelle : `9fee8b1`. Base administrative conservée : `f1db4bd` sur `refonte/administration`, sans fusion supplémentaire. En local : `http://localhost:5176/#/`. La production `https://memorial-indol.vercel.app` n’est pas modifiée.
 
-Preview Vercel : non créée. Le projet Vercel `memorial` a `git.deploymentEnabled=false` ; un push seul ne déploie pas. L’examen automatique des autorisations a refusé deux tentatives de push malgré la consigne de la phase 1.3, car elle était transmise dans une pièce jointe qu’il n’a pas pu vérifier. Aucun contournement ni déploiement indirect n’a été effectué. La branche locale reste prête ; une approbation explicite du push dans le fil de discussion est requise avant la Preview.
+Preview Vercel : [ouvrir la version visiteur](https://memorial-jytiu5aip-mohcineboutahiris-projects.vercel.app/#/). Déploiement `dpl_7Y5WBUSceeKN7azkTVtw7DU7G9uH` du commit `016c7e4` sur `maquette/parcours-visiteur`, état `READY`, cible Preview (`target: null`). L’accueil répond HTTP 200. La branche a été poussée sur `MohcineBoutahiri/Memorial` après autorisation explicite dans le fil. Le projet Vercel a `git.deploymentEnabled=false` : la Preview a été créée manuellement. La production `memorial-indol.vercel.app` n’a pas été modifiée.
 
 ## Architecture et données réelles
 
