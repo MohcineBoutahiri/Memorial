@@ -2,10 +2,9 @@ import {test,expect} from '@playwright/test'
 test('Administration : aperçu archive, QR historiques, exports et impression',async({page})=>{
  test.setTimeout(90000)
  await page.goto('/#/connexion?redirect=/admin/qr')
- await page.getByRole('button',{name:'Se connecter par e-mail',exact:true}).click()
  await page.getByLabel('Adresse e-mail',{exact:true}).fill(process.env.E2E_ADMIN_EMAIL!)
  await page.getByLabel('Mot de passe',{exact:true}).fill(process.env.E2E_ADMIN_PASSWORD!)
- await page.getByRole('button',{name:'Me connecter',exact:true}).click()
+ await page.getByRole('button',{name:'Se connecter',exact:true}).click()
  await expect(page.locator('.admin-main h1')).toHaveText('QR codes')
  await expect(page.locator('.admin-loading')).toBeHidden()
  await page.getByRole('searchbox').fill('101')

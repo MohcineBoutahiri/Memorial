@@ -7,7 +7,7 @@ export const screens = [
 ] as const
 export const path = (screen: string) => `/maquette/${screen}`
 export const experiencePath = '/maquette/experience'
-export const asset = (file: string) => `${import.meta.env.BASE_URL}${file}`
+export const asset = (file: string) => /^https?:\/\//i.test(file) ? file : `${import.meta.env.BASE_URL}${file}`
 export const steps = pilot.etapes.map(e => ({
   id: e.id, order: e.ordre, title: e.titre, instruction: e.consigne, place: e.lieu.nom,
   document: e.documents[0]! as Archive & {src:string}, x: e.lieu.plan.x, y: e.lieu.plan.y,

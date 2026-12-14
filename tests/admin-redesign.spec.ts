@@ -6,10 +6,9 @@ for(const [width,height] of [[1920,1080],[1440,900],[768,1024],[390,844]]){
   test.setTimeout(150000)
   await page.setViewportSize({width,height})
   await page.goto('/#/connexion?redirect=/admin')
-  await page.getByRole('button',{name:'Se connecter par e-mail',exact:true}).click()
   await page.getByLabel('Adresse e-mail',{exact:true}).fill(process.env.E2E_ADMIN_EMAIL!)
   await page.getByLabel('Mot de passe',{exact:true}).fill(process.env.E2E_ADMIN_PASSWORD!)
-  await page.getByRole('button',{name:'Me connecter',exact:true}).click()
+  await page.getByRole('button',{name:'Se connecter',exact:true}).click()
   const sections=[['','Tableau de bord'],['enquetes','Enquêtes'],['etapes','Étapes'],['lieux','Lieux et carte'],['questions','Questions'],['archives','Archives et médias'],['qr','QR codes'],['utilisateurs','Utilisateurs'],['statistiques','Statistiques'],['parametres','Paramètres']]
   for(const [section,title] of sections){
    await page.goto('/#/admin'+(section?'/'+section:''))

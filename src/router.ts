@@ -1,9 +1,4 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
-import Accueil from './views/AccueilView.vue'
-import Enquete from './views/EnqueteView.vue'
-import EtapeView from './views/EtapeView.vue'
-import Fresque from './views/FresqueView.vue'
-import QrEntry from './views/QrEntryView.vue'
 import { refreshSession } from './services/auth'
 import { demo } from './visitor-mockup/model'
 
@@ -19,16 +14,16 @@ export const router = createRouter({
     { path: '/maquette/carnet', redirect: '/maquette/experience?modal=carnet' },
     { path: '/maquette/profil', redirect: '/maquette/experience?modal=profil' },
     { path: '/maquette/:screen?', name: 'maquette-visiteur', component: () => import('./views/VisitorMockupView.vue'), meta: { visitorMockup: true } },
-    { path: '/connexion', name: 'connexion', component: () => import('./views/ConnexionView.vue'), meta: { authLayout: true } },
+    { path: '/connexion', name: 'connexion', component: () => import('./views/VisitorLoginView.vue'), meta: { visitorMockup: true } },
     { path: '/mot-de-passe', component: () => import('./views/PasswordView.vue'), meta: { authLayout: true } },
     { path: '/profil', alias: '/compte', name: 'compte', component: () => import('./views/CompteView.vue'), meta: { authLayout: true, requiresAuth: true } },
     { path: '/admin/:section?', name: 'admin', component: () => import('./views/AdminView.vue'), meta: { adminLayout: true, requiresAuth: true, requiresAdmin: true } },
-    { path: '/', name: 'accueil', component: Accueil },
-    { path: '/enquete/:id', name: 'enquete', component: Enquete, props: (r) => ({ id: Number(r.params.id) }) },
-    { path: '/enquete/:id/etape/:ordre', name: 'etape', component: EtapeView, props: (r) => ({ id: Number(r.params.id), ordre: Number(r.params.ordre) }) },
-    { path: '/enquete/:id/fresque', name: 'fresque', component: Fresque, props: (r) => ({ id: Number(r.params.id) }) },
+    { path: '/', name: 'accueil', component: () => import('./views/VisitorLandingView.vue'), meta: { visitorMockup: true } },
+    { path: '/enquete/:id', name: 'enquete', component: () => import('./views/VisitorJourneyView.vue'), meta: { visitorMockup: true, requiresAuth: true } },
+    { path: '/enquete/:id/etape/:ordre', name: 'etape', component: () => import('./views/VisitorJourneyView.vue'), meta: { visitorMockup: true, requiresAuth: true } },
+    { path: '/enquete/:id/fresque', name: 'fresque', component: () => import('./views/VisitorJourneyView.vue'), meta: { visitorMockup: true, requiresAuth: true } },
     // URL encodée dans les QR codes posés sur place (cf. dossier v1.1, p. 16).
-    { path: '/e/:etapeId', name: 'qr', component: QrEntry, props: (r) => ({ etapeId: String(r.params.etapeId) }) },
+    { path: '/e/:qr', name: 'qr', component: () => import('./views/VisitorJourneyView.vue'), meta: { visitorMockup: true, requiresAuth: true } },
     { path: '/:pathMatch(.*)*', component: () => import('./views/NotFoundView.vue'), meta: { authLayout: true } },
   ],
   scrollBehavior: () => ({ top: 0 }),
