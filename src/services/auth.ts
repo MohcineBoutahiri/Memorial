@@ -1,6 +1,6 @@
 ﻿import { ref } from 'vue'
 import { supabase, supabaseUrl, supabaseKey, ensureConfigured, configured } from './supabase'
-import { safeDestination } from './authDestination'
+import { afterAuthentication, safeDestination } from './authDestination'
 export interface AuthUser { id: string; name: string; firstName: string; lastName: string; email: string; isAdmin: boolean; createdAt: string; avatarUrl?: string }
 export const authUser = ref<AuthUser | null>(null)
 export const authReady = ref(false)
@@ -11,7 +11,7 @@ let request: Promise<AuthUser | null> | null = null
 let init: Promise<void> | null = null
 function remember(destination: string) { try { sessionStorage.setItem(pendingKey,destination) } catch { /* destination également dans l’URL de retour */ } }
 function callbackUrl(destination?: string | null, recovery = false) {
- const target = safeDestination(destination) || '/profil'; remember(target)
+ const target = safeDestination(destination) || '/enquete/1'; remember(target)
  const url = new URL(import.meta.env.BASE_URL,window.location.origin)
  url.searchParams.set('next',target)
  if(recovery) url.searchParams.set('recovery','1')
@@ -25,15 +25,15 @@ export function initializeAuth() {
   if(code) {
    const {data:callbackData,error}=await supabase.auth.exchangeCodeForSession(code)
    let stored: string | null=null;try{stored=sessionStorage.getItem(pendingKey);sessionStorage.removeItem(pendingKey)}catch{}
-   const target=safeDestination(url.searchParams.get('next')) || safeDestination(stored) || '/profil'
+   const target=safeDestination(url.searchParams.get('next')) || safeDestination(stored) || '/enquete/1'
    let route=url.searchParams.get('recovery')==='1'?'/mot-de-passe':target
-   if(!error&&callbackData.user&&route==='/enquete/1'){
+   if(!error&&callbackData.user&&route!=='/mot-de-passe'){
     const {data:roleProfile}=await supabase.from('profiles').select('role').eq('id',callbackData.user.id).maybeSingle()
-    if(roleProfile?.role==='admin')route='/admin'
+    route=afterAuthentication(roleProfile?.role==='admin',target)
    }
    history.replaceState(null,'',url.pathname+'#'+(error?'/connexion?erreur=callback&redirect='+encodeURIComponent(target):route))
   } else if(url.searchParams.has('error') || url.hash.includes('error_description=')) {
-   history.replaceState(null,'',url.pathname+'#/connexion?erreur=callback&redirect='+encodeURIComponent(safeDestination(url.searchParams.get('next'))||'/profil'))
+   history.replaceState(null,'',url.pathname+'#/connexion?erreur=callback&redirect='+encodeURIComponent(safeDestination(url.searchParams.get('next'))||'/enquete/1'))
   }
  })()
  return init

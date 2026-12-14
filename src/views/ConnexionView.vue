@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { authConfiguration, refreshSession, signIn, signInGoogle, signUp } from '../services/auth'
-import { safeDestination } from '../services/authDestination'
+import { afterAuthentication, safeDestination } from '../services/authDestination'
 
 const route = useRoute()
 const router = useRouter()
@@ -25,7 +25,7 @@ onMounted(async () => {
   try {
     const [config, user] = await Promise.all([authConfiguration(), refreshSession()])
     googleEnabled.value = config.googleEnabled
-    if (user) await router.replace(destination.value || '/profil')
+    if (user) await router.replace(afterAuthentication(user.isAdmin, destination.value))
   }
   catch { error.value = 'Le service de connexion est indisponible. Vérifiez votre connexion puis réessayez.' }
 })
@@ -39,7 +39,7 @@ async function submit() {
     const user = register.value ? await signUp(firstName.value, lastName.value, email.value, password.value, destination.value) : await signIn(email.value, password.value)
     if (!user) { password.value = ''; confirm.value = ''; notice.value = 'Consultez votre messagerie pour confirmer votre adresse, puis connectez-vous. Votre destination est conservée.'; return }
     password.value = ''; confirm.value = ''
-    await router.replace(destination.value || '/profil')
+    await router.replace(afterAuthentication(user.isAdmin, destination.value))
   } catch (e) { error.value = (e as Error).message }
   finally { busy.value = false }
 }

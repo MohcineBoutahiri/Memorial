@@ -1,5 +1,13 @@
 # Intégration de l’interface visiteur — phase 1.3
 
+## Phase 1.5 — visibilité QR et retour après connexion
+
+Le 14 décembre 2026, la production `memorial-indol.vercel.app` exécute encore le commit `53d3ec0` de `ameliorations/auth-front` : son ancienne interface 3D ne contient pas les nouveaux panneaux QR. La Preview précédente `memorial-14pqgtrel-mohcineboutahiris-projects.vercel.app` exécute `23456be` sur `maquette/parcours-visiteur`. Lors d’un essai Google démarré sur cette Preview, Opera est arrivé sur `memorial-indol.vercel.app/#/profil`. L’origine Preview était absente des redirections privées Supabase autorisées. Le callback non autorisé a donc ramené le navigateur au site public. La production n’a pas été remplacée.
+
+La destination par défaut est désormais centralisée : `/enquete/1` pour le visiteur, `/admin` pour l’administrateur. Une cible QR interne avec ses paramètres et une étape explicitement demandée restent prioritaires. Le callback PKCE, la connexion e-mail et l’inscription partagent cette règle ; la récupération du mot de passe conserve sa route dédiée. Le QR du dossier occupe désormais le haut du panneau, avant la consigne et les archives, avec une image 172 × 172 sur fond blanc, un agrandissement et les liens stables imprimés. Le panneau montre le QR actif même si l’étape est verrouillée ; l’ouverture du contenu reste soumise à la progression. Le carnet et le mode QR temporaire Preview subsistent.
+
+Vérifications locales : TypeScript et build de production réussis ; 7 tests API et 9 tests de configuration Auth réussis ; les cinq exports imprimables `101` à `105` restent inchangés. Les tests navigateur qui demandent le compte e-mail Supabase ont échoué pendant la connexion locale lors de cette reprise et ne prouvent donc pas encore le retour à l’enquête. Le test Google sur la nouvelle Preview, les captures de chacun des cinq panneaux et la concordance des redirections Supabase restent à effectuer après déploiement Preview. Aucun succès distant n’est déclaré sur ces points tant qu’ils ne sont pas observés.
+
 ## Phase 1.4 — QR codes côté visiteur
 
 La nouvelle [Preview QR](https://memorial-14pqgtrel-mohcineboutahiris-projects.vercel.app/#/) est `READY` sur Vercel (`dpl_Boiv6i4mJ3V5MN4yHwFbFNfRfruN`, commit fonctionnel `23456be`, cible Preview). La production reste sur `https://memorial-indol.vercel.app` et n’a pas été modifiée.
