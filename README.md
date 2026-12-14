@@ -10,7 +10,7 @@ Prototype visiteur de l’enquête pilote, construit avec la pile technique du d
 | Interface | **Vue 3** + **TypeScript** (composants `.vue`, Composition API) |
 | Outillage | **Vite** |
 | Navigation | **Vue Router** (routes `/enquete/:id/etape/:ordre`, `/e/:etapeId` pour les QR codes) |
-| État | **Pinia**, progression et carnet enregistrés dans le navigateur (`localStorage`) |
+| État | **Pinia** ; progression et carnet isolés par compte dans `localStorage`, puis synchronisés dans `visitor_progress` sous RLS |
 | Visite à la première personne | À chaque étape, la caméra vole jusqu’au lieu et se pose à hauteur de visiteur ; on regarde autour en glissant le doigt ou en bougeant le téléphone (gyroscope) |
 | Tirages en 3D | Les photographies sont suspendues au fil rouge ; on les prend en main, on les fait tourner et on les **retourne pour lire le verso** (tampon Brassaï, annotations, numéros) |
 | Ambiance | Lumière propre à chaque étape (aube, matin, ciel couvert, soir, nuit), poussière en suspension, rendu cinéma (halo, vignette, grain), son d’ambiance synthétisé en option |
@@ -21,9 +21,11 @@ Prototype visiteur de l’enquête pilote, construit avec la pile technique du d
 
 ## Lancer le projet
 
-La visite (accueil, 3D, cinq étapes, fresque et QR) est publique. La connexion
-facultative permet de synchroniser le carnet avec un compte Supabase. Le profil
-et l’administration demandent une session ; les écritures sont contrôlées par RLS.
+L’accueil reste public. L’enquête 3D, ses cinq étapes, la fresque et les cinq liens
+QR demandent une session Supabase. Après connexion ou confirmation e-mail, la
+destination QR initiale est retrouvée. Le profil s’ouvre dans une fenêtre au-dessus
+de la scène ; le carnet est synchronisé par compte et protégé par RLS. Le rôle
+`admin` ouvre directement l’administration depuis la connexion commune.
 
 Node.js 22.13 ou supérieur :
 
@@ -31,7 +33,7 @@ Node.js 22.13 ou supérieur :
 npm.cmd ci
 # Copier .env.example en .env seulement si .env n’existe pas encore.
 # Renseigner VITE_SUPABASE_URL et VITE_SUPABASE_PUBLISHABLE_KEY.
-npm.cmd run dev       # http://localhost:5173
+npm.cmd run dev -- --host 127.0.0.1 --port 5176  # http://localhost:5176
 npm.cmd run build     # TypeScript et build de production
 ```
 
@@ -72,9 +74,12 @@ Le projet Vercel dédié est `memorial` ; le domaine réservé est
 sur les origines réellement utilisées. Google et les e-mails doivent être testés
 avec une vraie configuration avant validation de production.
 
-Le workflow GitHub Pages reste manuel, avec `publish=false` par défaut.
-Les changements du présent lot restent locaux pour revue. Aucun push ni
-déploiement n’est effectué lors de cette finalisation de l’authentification.
+Le workflow GitHub Pages reste manuel, avec `publish=false` par défaut. La
+branche `maquette/parcours-visiteur` rassemble la maquette sauvegardée et son
+intégration réelle. Voir [le rapport d’intégration visiteur](RAPPORT_INTEGRATION_VISITEUR.md)
+pour les captures, vérifications et l’URL Preview. `vercel.json` désactive le
+déploiement Git automatique ; une Preview doit être créée explicitement depuis
+le commit de cette branche. La production n’est pas remplacée.
 
 ## Structure
 
