@@ -511,6 +511,17 @@
 .vm-experience .vm-exp-avatar img { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: cover; color: transparent; }
 .vm-experience .vm-exp-avatar svg { width: 32px; height: 32px; }
 .vm-experience .vm-exp-qr-preview input[type=checkbox] { flex: none; width: 18px; height: 18px; min-width: 18px; min-height: 18px; margin: 0; accent-color: var(--vm-green); }
+.vm-real-journey .vm-exp-qr.is-compact { display: grid; grid-template-columns: 48px minmax(0,1fr); gap: 8px 12px; padding: 10px; }
+.vm-real-journey .vm-exp-qr.is-compact img { grid-column: 1; grid-row: 1 / 3; width: 48px; height: 48px; }
+.vm-real-journey .vm-exp-qr.is-compact .vm-exp-qr-heading { grid-column: 2; }
+.vm-real-journey .vm-exp-qr.is-compact .vm-exp-qr-heading b { font-size: 13px; }
+.vm-real-journey .vm-exp-qr.is-compact > small { grid-column: 2; margin: 0; }
+.vm-real-journey .vm-exp-qr.is-compact .vm-exp-qr-actions { grid-column: 1 / -1; margin: 0; }
+.vm-real-journey .vm-exp-qr.is-compact .vm-exp-qr-actions button:last-child { display: none; }
+.vm-real-journey .vm-arrival-confirmed { color: var(--vm-green); font-size: 13px; font-weight: 700; margin: 0 0 10px; }
+.vm-real-journey .vm-step-instruction { font-size: 15px; line-height: 1.6; margin: 0 0 20px; }
+.vm-real-journey .vm-step-instruction:focus-visible { outline: 2px solid var(--vm-green); outline-offset: 4px; }
+.vm-real-journey .vm-arrival-error { border: 1px solid var(--vm-border); border-radius: 8px; padding: 12px; margin-bottom: 14px; font-size: 13px; }
 .vm-experience .vm-profile-head { display: flex; align-items: center; gap: 16px; margin: 0 0 22px; min-width: 0; }
 .vm-experience .vm-profile-head div:last-child { min-width: 0; }
 .vm-experience .vm-profile-head strong,.vm-experience .vm-profile-head small { display: block; overflow-wrap: anywhere; }

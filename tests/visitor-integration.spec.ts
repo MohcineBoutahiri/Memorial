@@ -6,6 +6,8 @@ async function login(page:any,email:string,password:string,destination='/enquete
  await page.getByLabel('Adresse e-mail',{exact:true}).fill(email)
  await page.getByLabel('Mot de passe',{exact:true}).fill(password)
  await page.getByRole('button',{name:'Se connecter',exact:true}).click()
+ await expect(page.getByRole('button',{name:'Se connecter',exact:true})).toBeHidden({timeout:30000})
+ await expect(page.getByText('Chargement de l’enquête…',{exact:true})).toBeHidden({timeout:30000})
 }
 test('Accueil réel public et destination QR conservée sans session',async({page})=>{
  await page.goto('/')
