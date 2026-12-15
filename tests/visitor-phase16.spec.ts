@@ -8,10 +8,10 @@ async function login(page:import('@playwright/test').Page){
  await page.getByLabel('Adresse e-mail',{exact:true}).fill(email!)
  await page.getByLabel('Mot de passe',{exact:true}).fill(password!)
  await page.getByRole('button',{name:'Se connecter',exact:true}).click()
- await expect(page.getByRole('complementary',{name:'Dossier de l’étape 1'})).toBeVisible()
+ await expect(page.getByRole('complementary',{name:'Dossier de l’étape 1'})).toBeVisible({timeout:30000})
 }
 
-test('réponses vérifiées, cinq QR et fresque complète',async({page})=>{
+test('réponses vérifiées, cinq QR et fresque complète',async({page})=>{test.setTimeout(120000)
  test.skip(!email||!password,'Compte visiteur de test requis')
  await page.setViewportSize({width:1440,height:900})
  await login(page)

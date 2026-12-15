@@ -1,0 +1,26 @@
+<script setup lang="ts">
+import {computed} from 'vue'
+import {Users,BookOpen,Layers,Archive,ArrowUpRight,QrCode,Plus} from '@lucide/vue'
+import AdminAvatar from './AdminAvatar.vue'
+const props=defineProps<{metrics:Record<string,number>;users:any[];enquetes:any[];activity:any[]}>()
+defineEmits<{inspect:[row:any]}>()
+const cards=computed(()=>[
+ {label:'Utilisateurs',value:props.metrics.utilisateurs,icon:Users,detail:`${props.users.filter(u=>u.role==='visiteur').length} visiteurs · ${props.users.filter(u=>u.role==='admin').length} administrateurs`,path:'utilisateurs'},
+ {label:'Enquêtes',value:props.metrics.enquetes,icon:BookOpen,detail:`${props.metrics.publiees} publiées · ${props.metrics.brouillons} brouillons`,path:'enquetes'},
+ {label:'Étapes',value:props.metrics.etapes,icon:Layers,detail:'Les repères des parcours',path:'etapes'},
+ {label:'Archives',value:props.metrics.documents,icon:Archive,detail:`${props.metrics.qr} QR codes actifs`,path:'archives'},
+])
+const recent=computed(()=>[...props.users].sort((a,b)=>b.created_at.localeCompare(a.created_at)).slice(0,5))
+const months=computed(()=>Array.from({length:6},(_,i)=>{const date=new Date();date.setDate(1);date.setMonth(date.getMonth()-5+i);return {label:date.toLocaleDateString('fr-FR',{month:'short'}),count:props.users.filter(u=>new Date(u.created_at).getMonth()===date.getMonth()&&new Date(u.created_at).getFullYear()===date.getFullYear()).length}}))
+const maximum=computed(()=>Math.max(1,...months.value.map(m=>m.count)))
+</script>
+<template>
+ <div class="overview-metrics"><RouterLink v-for="card in cards" :key="card.label" :to="'/admin/'+card.path" class="overview-metric"><span class="metric-top"><span>{{card.label}}</span><component :is="card.icon" :size="20"/></span><strong>{{card.value??'—'}}</strong><small>{{card.detail}}</small><ArrowUpRight class="metric-arrow" :size="16"/></RouterLink></div>
+ <div class="overview-columns">
+  <section class="admin-card registration-card"><div class="card-heading"><div><p class="admin-eyebrow">LA COMMUNAUTÉ MEMORIAL</p><h2>Les inscriptions au fil du temps</h2></div><span class="status-pill">6 derniers mois</span></div><div class="registration-chart" role="img" :aria-label="months.map(m=>m.label+': '+m.count+' inscriptions').join(', ')"><div v-for="month in months" :key="month.label" class="chart-column"><strong>{{month.count}}</strong><div class="chart-track"><span :style="{height:(month.count/maximum*100)+'%'}"/></div><span>{{month.label}}</span></div></div><p class="admin-hint">Comptes inscrits, d’après leur date de création.</p></section>
+  <section class="admin-card editorial-summary"><div class="card-heading"><div><p class="admin-eyebrow">LE FONDS HISTORIQUE</p><h2>État des publications</h2></div><BookOpen :size="20"/></div><div class="publication-ring" :style="{'--publication':(metrics.publiees/Math.max(1,metrics.enquetes)*100)+'%'}"><div><strong>{{metrics.publiees}}</strong><span>enquêtes publiées</span></div></div><div class="publication-legend"><span><i/>{{metrics.publiees}} publiées</span><span>{{metrics.brouillons}} brouillons</span></div><RouterLink class="text-link" to="/admin/enquetes">Organiser les enquêtes <ArrowUpRight :size="14"/></RouterLink></section>
+ </div>
+ <section class="admin-card recent-users"><div class="card-heading"><div><p class="admin-eyebrow">LES DERNIÈRES INSCRIPTIONS</p><h2>Bienvenue dans la mémoire collective</h2></div><RouterLink class="text-link" to="/admin/utilisateurs">Tous les utilisateurs <ArrowUpRight :size="15"/></RouterLink></div><div class="table-wrap"><table><caption class="sr-only">Utilisateurs récents</caption><thead><tr><th>Utilisateur</th><th>Rôle</th><th>Inscription</th><th>Actions</th></tr></thead><tbody><tr v-for="user in recent" :key="user.id"><td><div class="user-cell"><AdminAvatar :name="user.display_name||user.email" :src="user.avatar_url"/><div><strong data-private>{{user.display_name||user.email}}</strong><small data-private>{{user.email}}</small></div></div></td><td><span class="status-pill" :class="{published:user.role==='admin'}">{{user.role==='admin'?'Administrateur':'Visiteur'}}</span></td><td>{{new Date(user.created_at).toLocaleDateString('fr-FR')}}</td><td><button class="admin-btn" @click="$emit('inspect',user)">Voir la fiche</button></td></tr></tbody></table><p v-if="!users.length" class="empty">Aucun compte disponible.</p></div></section>
+ <div class="quick-grid"><RouterLink v-for="item in [{label:'Nouvelle enquête',path:'enquetes',icon:BookOpen},{label:'Ajouter une étape',path:'etapes',icon:Layers},{label:'Importer une archive',path:'archives',icon:Archive},{label:'Gérer les QR codes',path:'qr',icon:QrCode}]" :key="item.path" :to="'/admin/'+item.path+(item.path==='qr'?'':'?create=1')" class="quick-card"><component :is="item.icon" :size="21"/><span>{{item.label}}</span><Plus :size="16"/></RouterLink></div>
+ <section class="admin-card"><div class="card-heading"><h2>Activité éditoriale récente</h2><span class="subtle">Opérations enregistrées</span></div><ol class="activity-list"><li v-for="a in activity" :key="a.id"><span class="activity-dot"/><div><strong>{{a.action}}</strong></div><time :datetime="a.created_at">{{new Date(a.created_at).toLocaleString('fr-FR')}}</time></li></ol><p v-if="!activity.length" class="empty">Aucune opération enregistrée.</p></section>
+</template>

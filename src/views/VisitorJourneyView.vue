@@ -66,7 +66,7 @@ onBeforeUnmount(()=>{removeEventListener('keydown',onKey);stage.value?.dispose()
 </script>
 
 <template>
-<div class="vm-shell vm-experience">
+<div class="vm-shell vm-experience vm-real-journey">
   <a class="vm-skip" href="#vm-exp-main">Aller au contenu</a>
   <div ref="host" class="vm-stage" :class="{'vm-stage-fallback':sceneError}" role="img" aria-label="Plan du Fort de Romainville"><img v-if="sceneError" :src="asset('archives/plan-1944.jpg')" alt="" /></div><div class="vm-scene-shade" aria-hidden="true" />
   <header class="vm-exp-header"><RouterLink to="/" class="vm-brand"><Landmark aria-hidden="true" /><span>Memorial<small>LES TRACES DE LA MÉMOIRE</small></span></RouterLink><nav aria-label="Navigation dans l’enquête"><button @click="launch">Enquête</button><button @click="overview"><Map aria-hidden="true" /> Plan</button><button v-if="complete" @click="showFresco">Fresque</button></nav><div class="vm-exp-account"><span class="vm-mini-progress">{{correctCount}} / {{requiredQuestions.length}} <span class="vm-sr">étapes terminées</span></span><details ref="menu"><summary aria-label="Menu du profil"><UserRound aria-hidden="true" /><span>{{authUser?.firstName||'Profil'}}</span><ChevronDown aria-hidden="true" /></summary><div class="vm-exp-menu"><button @click="openModal('profil')"><UserRound aria-hidden="true" />Profil</button><button @click="openModal('carnet')"><BookOpen aria-hidden="true" />Carnet</button></div></details><button class="vm-exp-logout" aria-label="Se déconnecter" @click="logout"><LogOut aria-hidden="true" /></button></div></header>

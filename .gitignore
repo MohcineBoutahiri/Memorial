@@ -16,3 +16,4 @@ test-results/
 playwright-report/
 .env.test
 supabase/.temp/
+.local-verification/
