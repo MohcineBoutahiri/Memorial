@@ -36,7 +36,9 @@ for (const account of ['VISITOR','ADMIN']) test(`Preview réelle : cinq panneaux
       await expect(panel.getByRole('button',{name:'Ouvrir étape',exact:true})).toBeDisabled()
     }else{
       await expect(panel.getByText('Étape à venir')).toBeHidden()
-      await expect(panel.getByRole('button',{name:'Ouvrir étape',exact:true})).toBeEnabled()
+      await expect(panel.locator('.vm-exp-qr')).toHaveClass(/is-compact/)
+      await expect(panel.getByRole('region',{name:'Dossier d’enquête',exact:true})).toBeVisible()
+      await expect(panel.getByRole('button',{name:'Ouvrir étape',exact:true,includeHidden:true})).toBeHidden()
     }
     await page.screenshot({ path: `${captureDir}/phase15-preview-qr-${100 + order}.png` })
     if (order === 1) {

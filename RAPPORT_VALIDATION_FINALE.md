@@ -104,10 +104,43 @@ deux fixtures concernées ont été nettoyées, puis le `finally` du test a ét�
 
 ## Livraison et retour arrière
 
-La livraison sera poussée sur la branche de refonte et disposera d’une nouvelle
-Preview issue du commit applicatif exact. Aucun déploiement en production.
+Le commit applicatif `0b490038943e108ca014d7dec1beeeda71b0f721` est poussé sur la
+branche de refonte. Preview :
+https://memorial-45dpy4c5u-mohcineboutahiris-projects.vercel.app
+
+Lien direct de test :
+https://memorial-45dpy4c5u-mohcineboutahiris-projects.vercel.app/#/enquete/1/etape/1
+
+Déploiement : `dpl_Ad7A7ATsca3goutppQhufQUCpQNe`, créé depuis ce SHA exact.
+Les commits de documentation suivants ne changent pas le code applicatif déployé.
+Aucun déploiement en production.
 Le callback éventuel est limité à l’origine exacte de cette Preview, avec
 conservation des redirections, de la Site URL, de Google OAuth et de SMTP.
+Son ajout a d’abord été bloqué par le contrôle automatique, qui interprétait la
+restriction frontend comme interdisant cette écriture persistante d’authentification.
+Après autorisation explicite supplémentaire du propriétaire, le callback exact a
+été appliqué et vérifié : une seule modification déclarée, neuf redirections
+antérieures conservées et Site URL toujours `https://memorial-indol.vercel.app`.
+Google OAuth et SMTP n’ont pas été modifiés.
+
+La Preview est READY. Dix contrôles distants ont réussi (dont l’arrivée sur cinq
+étapes, les QR agrandis/décodés et les en-têtes). Deux anciens tests QR attendaient
+encore le bouton redondant « Ouvrir étape », désormais masqué lorsque le dossier
+est déjà ouvert : ils vérifient maintenant le QR compact, le dossier effectivement
+visible et ce bouton masqué. Le contrôle de désactivation reste présent pour les
+étapes verrouillées. Leur rejeu ordinateur/mobile est consigné avant clôture.
+Le rejeu final a donné **4 réussites, 0 échec, 0 exclusion**, sur la Preview déployée,
+avec les deux comptes techniques, sur ordinateur et smartphone. Aucun changement
+applicatif n’a été nécessaire après le déploiement ; seuls le test et ce rapport
+ont été actualisés. Bilan distant conservé : première campagne 10 réussites et
+2 échecs d’assertion obsolète, puis les 4 scénarios QR corrigés réussis.
+
+La production a été relue : toujours le déploiement
+`dpl_8xUWsTuG9LBDbtainJxAMJsTux7P`, commit
+`53d3ec0e3936be5db058a29ca972ea45469b9ce1`.
+Les captures historiques générées à nouveau par les suites sont sauvegardées
+sous `.local-verification/` avec comparaison SHA-256, puis les anciens PNG suivis
+sont restaurés. Les six captures masquées de phase 3.1 restent dans cette livraison.
 
 Pour revenir à l’interface précédente : réutiliser la Preview immuable du commit
 `2c097da` ou annuler uniquement le commit frontend de phase 3.1. Aucune migration
