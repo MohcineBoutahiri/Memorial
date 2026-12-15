@@ -1,7 +1,7 @@
 ﻿import { ref } from 'vue'
 import { supabase, supabaseUrl, supabaseKey, ensureConfigured, configured } from './supabase'
 import { afterAuthentication, safeDestination } from './authDestination'
-export interface AuthUser { id: string; name: string; firstName: string; lastName: string; email: string; isAdmin: boolean; createdAt: string; avatarUrl?: string }
+export interface AuthUser { id: string; name: string; firstName: string; lastName: string; email: string; isAdmin: boolean; createdAt: string; avatarUrl?: string; provider?: string }
 export const authUser = ref<AuthUser | null>(null)
 export const authReady = ref(false)
 export const authNotice = ref('')
@@ -47,7 +47,7 @@ async function loadSession() {
   if(error){if(error.status===401||error.status===403){authUser.value=null;return null}throw new AuthError(0)}
   const {data:profile,error:profileError}=await supabase.from('profiles').select('id,first_name,last_name,email,role,created_at').eq('id',data.user.id).single()
   if(profileError) throw new AuthError(0)
-  authUser.value={id:profile.id,name:[profile.first_name,profile.last_name].filter(Boolean).join(' ')||data.user.user_metadata.full_name||'Mon compte',firstName:profile.first_name,lastName:profile.last_name,email:profile.email,isAdmin:profile.role==='admin',createdAt:profile.created_at,avatarUrl:typeof data.user.user_metadata.avatar_url==='string'&&data.user.user_metadata.avatar_url.startsWith('https://')?data.user.user_metadata.avatar_url:undefined}
+  authUser.value={id:profile.id,name:[profile.first_name,profile.last_name].filter(Boolean).join(' ')||data.user.user_metadata.full_name||'Mon compte',firstName:profile.first_name,lastName:profile.last_name,email:profile.email,isAdmin:profile.role==='admin',createdAt:profile.created_at,avatarUrl:typeof data.user.user_metadata.avatar_url==='string'&&data.user.user_metadata.avatar_url.startsWith('https://')?data.user.user_metadata.avatar_url:undefined,provider:data.user.app_metadata?.provider}
   return authUser.value
  } finally {authReady.value=true}
 }

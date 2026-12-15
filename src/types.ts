@@ -54,6 +54,7 @@ export interface Etape {
   lieu: Lieu | null
   indices: Indice[]
   question: Question
+  questions?: Question[]
   /** Illustration d'ambiance (création graphique, jamais présentée comme une archive). */
   illustration?: string
   photos?: Photo[]
