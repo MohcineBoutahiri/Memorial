@@ -148,6 +148,9 @@ la fonction, puis la session est recontrôlée en base. Les tests distants utili
 uniquement le mode dry_run et des requêtes invalides. Le quota est testé en appelant
 sa RPC de réservation, **sans transmettre les adresses techniques au service d’envoi**.
 Les cinq réservations techniques du premier contrôle ont été nettoyées par leurs IDs exacts.
+Le rejeu concurrent a réservé exactement cinq lignes techniques, puis celles-ci ont
+été supprimées par leurs IDs et empreintes exacts. La version 2 distante a été
+comparée à nouveau au fichier local : égalité après normalisation des fins de ligne.
 Les erreurs SMTP sont simulées dans les tests unitaires. Aucun envoi réel ni aucun
 changement de configuration Google/SMTP n’a été réalisé pendant la validation.
 
@@ -176,6 +179,8 @@ Validation locale finale du 15 décembre 2026 :
 | Playwright complet ordinateur et mobile | 99 | 1 | 12 | Attente initiale du dossier phase 1.6 trop courte ; corrigée puis ses 6 scénarios rejoués avec succès |
 | Phase 1.6 et renouvellement des médias privés | 8 | 0 | 0 | Renouvellement à 46 secondes avec horloge navigateur simulée |
 | Carte 1280/390, ordinateur et mobile | 4 | 0 | 0 | Transformation SVG et fermeture clavier vérifiées |
+| Preview : administration, Auth, visiteur, QR, en-têtes | 32 | 1 | 0 | Ancien test QR supposant une progression vide ; prérequis corrigé sans réinitialisation |
+| Preview : QR selon progression serveur, deux comptes techniques, ordinateur/mobile | 4 | 0 | 0 | Parcours achevé accessible, étapes non atteintes verrouillées, cinq QR visibles et carnet fonctionnel |
 
 Les 12 exclusions de la campagne complète correspondent à deux contrôles d’en-têtes
 réservés à l’hébergement, six validations humaines Google/e-mail/réinitialisation et
@@ -185,6 +190,37 @@ défaut de fermeture après un clic SVG non focalisable : correction du gestionn
 autorisé ont échoué avant validation de la carte ; ils ne sont pas comptés comme réussis.
 La campagne complète n’a pas été relancée intégralement après les corrections ciblées.
 Les vérifications de Preview et Google humain sont consignées ci-dessous après déploiement.
+Les réussites finales s’appuient sur les sorties réellement observées ; les campagnes
+initialement échouées restent visibles dans ce tableau. Aucun échec applicatif bloquant
+ne reste connu après les corrections et leurs rejeux ciblés.
+Sur la Preview, les 32 scénarios réussis couvrent notamment les cinq résolutions,
+axe, fiches, avatars, carte, médiathèque, exports, connexion e-mail, refus visiteur,
+déconnexion, synchronisation entre sessions, cinq réponses vérifiées, fresque et
+repli sans WebGL. Le seul test distant échoué imposait « Étape à venir » après
+achèvement du parcours : il lit maintenant le snapshot serveur et vérifie aussi
+le bouton désactivé pour une étape verrouillée. Les deux états ont été rejoués avec succès.
+
+Restent volontairement hors validation : envoi réel d’invitation, réception d’e-mail,
+réinitialisation par lien reçu et scan physique d’un QR sur téléphone. Aucun de ces
+contrôles ne bloque l’accès à la Preview ; ils ne sont pas déclarés réussis. Le test
+Google personnel, distinct du démarrage PKCE simulé, est désormais validé ci-dessous.
+
+Commandes principales exécutées (PowerShell, avec `node` et les fichiers privés ignorés) :
+
+```powershell
+npm.cmd run build
+node --test server/auth.test.js tests/auth-config.test.mjs tests/email-templates.test.mjs tests/admin-invite.test.mjs tests/admin-preview-config.test.mjs
+node --env-file=.env --env-file=.env.test --test --test-concurrency=1 tests/security.test.mjs tests/admin-directory.test.mjs tests/admin-final-security.test.mjs tests/admin-invite-live.test.mjs
+node --env-file=.env --env-file=.env.test node_modules/@playwright/test/cli.js test
+node scripts/check-admin-release.mjs
+git diff --cached --check
+```
+
+Le rejeu distant utilise `BASE_URL` fixé à l’origine Preview immuable et sélectionne
+les fichiers admin-final, admin-redesign, admin-map, admin-media-qr, auth-admin,
+visitor-phase16, visitor-mockup, visitor-qr-phase15, production et oauth-start,
+avec `--project=desktop`. Les deux cas QR de phase 1.5 sont ensuite vérifiés sur
+les deux projets ordinateur/mobile, avec et sans progression acquise.
 L’avertissement préexistant sur la taille du module Three.js reste non bloquant.
 
 Les contrôles responsive couvrent 1920 × 1080, 1440 × 900, 1280 × 800,
@@ -192,6 +228,10 @@ Les contrôles responsive couvrent 1920 × 1080, 1440 × 900, 1280 × 800,
 Les captures réelles de la phase 2 sont dans `docs/admin/phase2/` ; les noms, e-mails
 et champs de fiche sont masqués. Les captures antérieures restent dans
 `docs/admin/captures/`. Les campagnes de test peuvent faire varier les compteurs.
+Les captures visiteur historiques restent identiques à Git. Les nouvelles images
+produites pendant les tests sont sauvegardées avec vérification SHA-256 sous
+`.local-verification/`, répertoire ignoré, avant restauration des seuls PNG générés.
+Les nouvelles captures administratives masquées sont conservées dans la livraison.
 
 | Vue | Avant | Après |
 | --- | --- | --- |
@@ -229,9 +269,35 @@ et champs de fiche sont masqués. Les captures antérieures restent dans
 
 ## Git, Preview et retour arrière
 
-Branche : `refonte/interface-finale`. Commit applicatif, déploiement et URL Preview :
-à renseigner après validation locale et création du déploiement exact.
-La production `https://memorial-indol.vercel.app` ne doit pas être promue.
+Branche distante : [refonte/interface-finale](https://github.com/MohcineBoutahiri/Memorial/tree/refonte/interface-finale).
+Commit applicatif déployé : `2c097dae400d1f22a4264edcb2fb92f1e32b3c69`.
+Preview : https://memorial-1s8ss6tua-mohcineboutahiris-projects.vercel.app
+Déploiement : `dpl_DVpHypaRCL2nnwFt4bbr3L7MyJW2`, état READY, cible Preview.
+Il a été créé après vérification de l’absence de déploiement pour ce SHA exact.
+Les commits de documentation suivants ne changent pas le code applicatif déployé.
+
+Le callback exact `https://memorial-1s8ss6tua-mohcineboutahiris-projects.vercel.app/**`
+a été ajouté avec `scripts/allow-admin-preview.mjs --apply`. La vérification finale
+confirme une seule modification déclarée, les huit redirections antérieures conservées
+et la Site URL inchangée : `https://memorial-indol.vercel.app`.
+Aucun paramètre Google OAuth ou SMTP n’a été envoyé dans cette mise à jour.
+
+La production a été recontrôlée après publication : toujours le déploiement
+`dpl_8xUWsTuG9LBDbtainJxAMJsTux7P`, commit
+`53d3ec0e3936be5db058a29ca972ea45469b9ce1`. Aucune promotion ni fusion n’a été faite.
+
+### Test Google personnel dans Opera
+
+Le propriétaire a effectué lui-même la connexion Google puis confirmé l’arrivée au
+dashboard. La lecture de la page a confirmé le même domaine Preview, `/admin`,
+le rôle administrateur, les indicateurs réels, la liste des enquêtes, les statistiques,
+le profil administrateur et l’accueil public, sans erreur affichée. Les formulaires
+n’ont pas été soumis et aucun compte ou contenu personnel n’a été modifié.
+Le propriétaire a ensuite cliqué lui-même sur Déconnexion et confirmé le retour à l’accueil.
+Un nouvel accès à `/admin` a été effectué dans le même onglet Opera : redirection
+vers `/connexion`, formulaire de connexion visible et dashboard absent. Test validé.
+Le connecteur Opera n’expose pas de clic et l’outil node_repl nécessaire au skill
+Computer Use est absent ; aucune automatisation alternative de session n’a été utilisée.
 
 Pour revenir à l’interface précédente, utiliser la Preview visiteur immuable du
 commit `ec5d1c4` ou un checkout de `a05739b`. Les RPC additives peuvent rester en place.

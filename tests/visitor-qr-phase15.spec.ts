@@ -1,12 +1,21 @@
 import { test, expect } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
+import { createClient } from '@supabase/supabase-js'
 
-const email = process.env.E2E_VISITOR_EMAIL
-const password = process.env.E2E_VISITOR_PASSWORD
 const captureDir = 'docs/visiteur/captures'
 
-test('Preview réelle : cinq panneaux QR, agrandissement et carnet', async ({ page }) => {
+for (const account of ['VISITOR','ADMIN']) test(`Preview réelle : cinq panneaux QR, agrandissement et carnet (${account})`, async ({ page }) => {
+  const email=process.env[`E2E_${account}_EMAIL`],password=process.env[`E2E_${account}_PASSWORD`]
   test.skip(!email || !password || !process.env.BASE_URL?.includes('.vercel.app'), 'Preview et compte de test requis')
+  const client=createClient(process.env.VITE_SUPABASE_URL!,process.env.VITE_SUPABASE_PUBLISHABLE_KEY!,{auth:{persistSession:false,autoRefreshToken:false}})
+  let done:number[]=[]
+  try{
+    const login=await client.auth.signInWithPassword({email:email!,password:password!});expect(login.error).toBeNull()
+    const enquiry=await client.from('enquetes').select('id').eq('public_id',1).single();expect(enquiry.error).toBeNull()
+    const progress=await client.from('visitor_progress').select('snapshot').eq('user_id',login.data.user!.id).eq('enquete_id',enquiry.data!.id).maybeSingle();expect(progress.error).toBeNull()
+    done=progress.data?.snapshot?.done||[]
+    if(account==='ADMIN')expect(done).toEqual([])
+  }finally{await client.auth.signOut({scope:'local'})}
   mkdirSync(captureDir, { recursive: true })
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/#/connexion?redirect=%2Fe%2F101')
@@ -22,7 +31,13 @@ test('Preview réelle : cinq panneaux QR, agrandissement et carnet', async ({ pa
     const box = await image.boundingBox()
     expect(box).not.toBeNull()
     expect(box!.y).toBeLessThan(800)
-    if (order > 1) await expect(panel.getByText('Étape à venir')).toBeVisible()
+    if (order > 1 && !done.includes(order-1)) {
+      await expect(panel.getByText('Étape à venir')).toBeVisible()
+      await expect(panel.getByRole('button',{name:'Ouvrir étape',exact:true})).toBeDisabled()
+    }else{
+      await expect(panel.getByText('Étape à venir')).toBeHidden()
+      await expect(panel.getByRole('button',{name:'Ouvrir étape',exact:true})).toBeEnabled()
+    }
     await page.screenshot({ path: `${captureDir}/phase15-preview-qr-${100 + order}.png` })
     if (order === 1) {
       await panel.getByRole('button', { name: 'Agrandir le QR code' }).click()
